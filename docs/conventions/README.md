@@ -1,6 +1,6 @@
 # Development conventions
 
-Version **0.7.0** · see `CHANGELOG.md`.
+Version **0.8.0** · see `CHANGELOG.md`.
 
 A shared core of conventions, identical in every repository that uses it, so that people and AI coding agents write
 code that fits the first time. The core assumes no language and no architecture: those are the repository's choice,

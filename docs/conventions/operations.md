@@ -29,7 +29,9 @@ what has been measured as slow or expensive.
 ### OPER-004 — Logs are structured and carry a correlation identifier
 **SHOULD.** Log entries are structured (key-value or JSON). Every entry written while handling one request, message or
 job carries the same correlation identifier, set once at the inbound boundary and passed on to outbound calls when
-the protocol allows. An entry about a business object carries its identifier under a stable key named after it
-(`order.id`), the same in every entry. PRAC-007 applies to every field.
-*Why:* following one conversation through the logs takes one search.
-*Checked by:* review.
+the protocol allows. An event stored for later publication (ARCH-011) keeps the trace context of the request that
+produced it, and the publisher sends it with the message, so that the consumer continues the same trace. An entry
+about a business object carries its identifier under a stable key named after it (`order.id`), the same in every
+entry. PRAC-007 applies to every field.
+*Why:* following one conversation through the logs takes one search, even when it crosses a queue.
+*Checked by:* a test that sends a request with a trace context and finds it on the event it produced, review.

@@ -123,4 +123,4 @@ and adapter in `adapter/out/persistence`, tested against MariaDB (Testcontainers
   context with its own containers, and the scheduled relay would take outbox messages from under the tests.
 
 ## Conventions version
-0.7.0
+0.8.0

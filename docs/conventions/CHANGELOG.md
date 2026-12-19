@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — 2026-12-19
+
+- OPER-004: an event stored for later publication (ARCH-011) keeps the trace context of the request that produced it,
+  and the publisher sends it, so that the consumer continues the same trace; checked by a test. Without it, the
+  outbox's relay publishes under its own trace and the consumer's logs no longer match the request's.
+
 ## 0.7.0 — 2026-12-19
 
 Domain-driven design inside the hexagon, as an optional file. No identifier changes.

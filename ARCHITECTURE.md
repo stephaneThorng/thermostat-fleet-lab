@@ -91,7 +91,10 @@ com.lab
 | Adaptateurs entrants via les cas d'usage | `inboundAdaptersShouldNotReachPortsOrOutboundAdapters` |
 | Événements en records / sealed interface | `eventsShouldBeRecordsOrSealedInterfaces` |
 | `Clock` injecté | `timeShouldComeFromAnInjectedClock` |
+| Frontières des modules (`installation`, `parc` → `shared :: outbox` seulement) | `ModularityTest` (Spring Modulith) |
 | Agrégats riches, records pour les value objects | Revue |
+
+Diagrammes des modules (C4, PlantUML) : générés par `ModularityTest` dans `target/spring-modulith-docs`.
 
 ## Choix faits
 
@@ -102,6 +105,11 @@ L'agrégat porte la règle, change son état et **rend l'événement** qu'il pro
 métier d'une hiérarchie `sealed`, traduite en HTTP par un `switch` exhaustif (409, 429). Écartés : le résultat typé
 (un type par méthode) et la collecte interne des événements (état caché, inutile pour un événement par commande).
 Voir [ADR-0002](docs/adr/0002-ddd-dans-l-hexagone.md).
+
+### Spring Modulith : vérifier les modules, pas publier les événements
+Spring Modulith vérifie les frontières des modules et génère leurs diagrammes. Son registre d'événements (une outbox
+clé en main) est volontairement écarté : l'outbox est écrite à la main pour en maîtriser chaque garantie. À évaluer
+en dernière étape. Voir [ADR-0003](docs/adr/0003-spring-modulith-verification.md).
 
 ### Transaction : annotation sur le cas d'usage ou décorateur d'infrastructure ?
 *À trancher (US1).*

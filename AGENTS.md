@@ -38,6 +38,8 @@ n'écrit pas de code dans `domain` ni `application` sans qu'on le lui demande ex
 - Observabilité : logs JSON ECS natifs, Micrometer Tracing (Brave), Actuator + Prometheus.
 - Tests : JUnit 5, ArchUnit, Testcontainers 2 (MariaDB, RabbitMQ), `@MockitoBean` (plus de `@MockBean` en Boot 4).
 - Outillage : Maven Wrapper, Spotless (palantir-java-format), JaCoCo, JSpecify.
+- Spring Modulith 2.2 : vérification et documentation des modules uniquement ; **ne pas** ajouter
+  `spring-modulith-starter-core` ni `spring-modulith-events-*` : l'outbox est écrite à la main (ADR-0003).
 
 ## Commands
 Pas de CI : tout tourne en local (plus tard via le `Makefile`). Docker doit tourner pour les tests d'intégration.
@@ -79,6 +81,7 @@ context ([ADR-0001](docs/adr/0001-monolithe-modulaire.md)). Elle s'inspire de
 | Rule | Mechanism |
 |---|---|
 | ARCH-001, ARCH-006, TEST-003, règles 1, 2, 3 et 5 des consignes | `ArchitectureTest` (ArchUnit), dans `./mvnw verify` |
+| Frontières des modules ([ADR-0003](docs/adr/0003-spring-modulith-verification.md)) | `ModularityTest` (Spring Modulith `verify()`), dans `./mvnw verify` |
 | JAVA-009 (pas de `now()` sans `Clock`) | `ArchitectureTest.timeShouldComeFromAnInjectedClock` |
 | JAVA-008 (injection par constructeur) | `ArchitectureTest.noFieldInjection` |
 | JAVA-010 | Spotless (`spotless:check` dans `verify`) |

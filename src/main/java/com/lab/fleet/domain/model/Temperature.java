@@ -1,3 +1,3 @@
 package com.lab.fleet.domain.model;
 
-public record Temperature() {}
+public record Temperature(double value) {}

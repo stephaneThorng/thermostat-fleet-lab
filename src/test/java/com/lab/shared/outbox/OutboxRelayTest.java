@@ -87,6 +87,17 @@ class OutboxRelayTest {
     }
 
     @Test
+    void shouldSendTheTraceOfTheRequestThatProducedTheEvent() {
+        String traceParent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+        savePending(traceParent);
+
+        relay.relayPendingBatch();
+
+        assertThat(receive().getMessageProperties().<String>getHeader("traceparent"))
+                .isEqualTo(traceParent);
+    }
+
+    @Test
     void shouldNotPublishAMessageTwice() {
         savePending();
         relay.relayPendingBatch();
@@ -135,12 +146,17 @@ class OutboxRelayTest {
     }
 
     private UUID savePending() {
+        return savePending(null);
+    }
+
+    private UUID savePending(@Nullable String traceParent) {
         OutboxMessage message = OutboxMessage.pending(
                 "Installation",
                 UUID.randomUUID(),
                 "InstallationCompleted",
                 PAYLOAD,
-                Instant.parse("2026-12-22T11:30:00Z"));
+                Instant.parse("2026-12-22T11:30:00Z"),
+                traceParent);
         repository.save(message);
         return message.id();
     }

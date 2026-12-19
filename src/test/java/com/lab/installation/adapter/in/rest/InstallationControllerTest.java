@@ -94,6 +94,22 @@ class InstallationControllerTest {
     }
 
     @Test
+    void shouldRecordTheTraceOfTheRequestWithItsEventSoThatConsumersLogUnderTheSameTraceId() {
+        UUID id = scheduledInstallation();
+        String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+        http.post()
+                .uri("/installations/" + id + "/complete")
+                .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
+                .retrieve()
+                .toBodilessEntity();
+
+        String traceParent = jdbc.queryForObject(
+                "SELECT trace_parent FROM outbox_message WHERE aggregate_id = ?", String.class, id.toString());
+        assertThat(traceParent).startsWith("00-" + traceId + "-");
+    }
+
+    @Test
     void shouldCancelInstallationAndRecordInstallationCancelledInOutbox() {
         UUID id = scheduledInstallation();
 

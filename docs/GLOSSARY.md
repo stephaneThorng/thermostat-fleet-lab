@@ -20,4 +20,4 @@ English. Code uses the names below and no synonym. Add a term in the same change
 | Anti-rebond | Refusal of a command arriving less than 30 s after the previous one on the same device, across all instances | debounce; last command date of `Device` |
 | Actif, hors ligne | Statuses of a device; an offline device refuses commands | `DeviceStatus.ACTIVE`, `OFFLINE` |
 | Passerelle | System talking to the thermostats; simulated in the lab | `DeviceGatewayPort`, `FakeDeviceGateway` |
-| Outbox | Table where an event is written in the same transaction as the aggregate, before being published | `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |
+| Outbox | Table where an event is written in the same transaction as the aggregate, before being published | `Outbox`, `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |

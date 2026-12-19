@@ -7,6 +7,7 @@ import java.util.Date;
 import java.util.List;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.core.MessageBuilderSupport;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
@@ -66,15 +67,21 @@ public class OutboxRelay {
         });
     }
 
+    /** The traceparent header is read by the consumer's listener, which then logs under the request's traceId. */
     private static Message toAmqp(OutboxMessage message) {
-        return MessageBuilder.withBody(message.payload().getBytes(StandardCharsets.UTF_8))
+        MessageBuilderSupport<Message> amqp = MessageBuilder.withBody(
+                        message.payload().getBytes(StandardCharsets.UTF_8))
                 .setMessageId(message.id().toString())
                 .setType(message.eventType())
                 .setContentType(MessageProperties.CONTENT_TYPE_JSON)
                 .setContentEncoding(StandardCharsets.UTF_8.name())
                 .setTimestamp(Date.from(message.occurredAt()))
                 .setHeader("aggregateType", message.aggregateType())
-                .setHeader("aggregateId", message.aggregateId().toString())
-                .build();
+                .setHeader("aggregateId", message.aggregateId().toString());
+        String traceParent = message.traceParent();
+        if (traceParent != null) {
+            amqp.setHeader(Outbox.TRACEPARENT, traceParent);
+        }
+        return amqp.build();
     }
 }

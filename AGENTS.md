@@ -76,8 +76,8 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 ## Layout
 `$M` = `src/main/java/com/lab`, `$T` = `src/test/java/com/lab`.
 - `$M/installation`, `$M/fleet`: the two bounded contexts, same structure (see Architecture).
-- `$M/shared/outbox`: `OutboxMessage`, `OutboxMessageRepository`, `OutboxRelay` and its scheduler, the `lab.events`
-  exchange.
+- `$M/shared/outbox`: `Outbox` (where contexts append their events, with the request's trace), `OutboxMessage`,
+  `OutboxMessageRepository`, `OutboxRelay` and its scheduler, the `lab.events` exchange.
 - `$T/architecture/ArchitectureTest.java`: the architecture rules.
 - `$T/TestcontainersConfiguration.java`: MariaDB and RabbitMQ for integration tests and `spring-boot:test-run`.
 - `$T/IntegrationTest.java`: the annotation of every integration test (one shared context, scheduled relay off).

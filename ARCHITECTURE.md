@@ -55,8 +55,8 @@ flowchart LR
 | `SetpointChanged` | Fleet | `deviceId`, old and new setpoint | Read model `device_summary` (US6) |
 
 Exchange: `lab.events` (topic, durable), declared by the application. Routing key and AMQP `type` = the event type
-(`InstallationCompleted`); `messageId` = the outbox message id; headers `aggregateType`, `aggregateId`; body = the
-JSON payload. Queues and DLQ belong to their consumers (US3): until a queue is bound, the exchange drops the message.
+(`InstallationCompleted`); `messageId` = the outbox message id; headers `aggregateType`, `aggregateId` and
+`traceparent`; body = the JSON payload. Queues and DLQ belong to their consumers (US3): until a queue is bound, the exchange drops the message.
 
 ### Path of an event, without loss or double processing
 
@@ -148,6 +148,16 @@ if the broker drops it), and one relay elected with ShedLock (a single instance 
 least once).
 What protects this choice: `OutboxRelayTest` (publication with `messageId`, broker down then back, two instances),
 seen failing once without `SKIP LOCKED`.
+
+### Trace across the outbox
+The outbox cuts the trace: the request ends once the message is stored, and the relay publishes it later from a
+scheduler thread, under another traceId. So `Outbox.append` stores the W3C `traceparent` of the current request in
+the message (`trace_parent` column), and the relay sends it back as the `traceparent` header; the consumer's listener
+reads it and logs under the request's traceId. Two settings keep this working: the `RabbitTemplate` observation stays
+off (it would replace the header with the relay's own trace), and the listener observation is on (US3).
+Discarded: one relay span per message, child of the stored trace (a span in Zipkin for the publication, not needed for
+the logs). What protects it: `InstallationControllerTest` (a request's traceparent reaches the outbox) and
+`OutboxRelayTest` (the relay sends it).
 
 ### Debounce shared between instances
 *To be decided (US4): where the last command date is stored, and how the check survives two instances.*

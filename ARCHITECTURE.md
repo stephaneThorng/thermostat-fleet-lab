@@ -51,6 +51,7 @@ flowchart LR
 | Événement | Émetteur | Contenu | Consommateurs |
 |---|---|---|---|
 | `InstallationCompleted` | Installation | `installationId`, `customerId`, `serialNumber`, `completedAt` ; le `messageId` est dans l'enveloppe, généré par l'outbox | Parc (création du `Device`) |
+| `InstallationCancelled` | Installation | `installationId`, `customerId`, `serialNumber`, `cancelledAt` | Aucun pour l'instant |
 | `ConsigneModifiee` | Parc | `deviceId`, ancienne et nouvelle consigne | Vue de lecture `device_summary` (US6) |
 
 Exchange : `lab.events`. Queues, routing keys et DLQ : à compléter quand l'application les déclare (US2, US3).
@@ -112,7 +113,18 @@ clé en main) est volontairement écarté : l'outbox est écrite à la main pour
 en dernière étape. Voir [ADR-0003](docs/adr/0003-spring-modulith-verification.md).
 
 ### Transaction : annotation sur le cas d'usage ou décorateur d'infrastructure ?
-*À trancher (US1).*
+`@Transactional` sur la méthode `handle` du cas d'usage. La transaction se lit là où l'orchestration a lieu (charger,
+appeler l'agrégat, enregistrer, écrire l'outbox), et la couche application dépend déjà de Spring (`@Service`). Le
+décorateur d'infrastructure garderait l'application sans Spring, mais au prix d'une classe de plus par cas d'usage ou
+d'un port de transaction, sans gain pour un monolithe qui ne changera pas de framework ; le domaine, lui, reste pur.
+Ce qui protège ce choix :
+- `ArchitectureTest.useCasesShouldOpenTheTransaction` : une méthode publique de cas d'usage sans `@Transactional`
+  casse le build ;
+- `JpaEventOutbox.append` est en `Propagation.MANDATORY` : écrire un événement hors de la transaction de l'agrégat
+  lève une exception au lieu de l'écrire seul ;
+- verrouillage optimiste (`@Version`) en READ COMMITTED : une modification concurrente de la même installation est
+  refusée (409) au lieu d'être écrasée. En REPEATABLE READ, MariaDB 11.8 détecte le conflit lui-même (erreur 1020)
+  et Spring le traduit en erreur technique (500).
 
 ### Anti-rebond partagé entre instances
 *À trancher (US4) : où est stockée la date de dernière commande, et comment la vérification résiste à deux instances.*

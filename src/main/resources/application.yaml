@@ -6,10 +6,22 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    hikari:
+      # MariaDB 11.8 en REPEATABLE READ lève l'erreur 1020 sur une écriture concurrente, que Spring ne traduit pas
+      # (500). En READ COMMITTED, c'est le @Version de Hibernate qui détecte le conflit : 409 propre.
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 20s
 

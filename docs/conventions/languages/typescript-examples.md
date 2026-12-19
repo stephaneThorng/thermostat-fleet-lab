@@ -449,3 +449,63 @@ async function violations(): Promise<string[]> {
   );
 }
 ```
+
+## EX-11 — Aggregate: a business method that returns its event or throws a closed refusal
+Rules: DOMN-002, DOMN-003, DOMN-004, ARCH-002, TSCR-004, TSCR-009. Only with `architectures/ddd.md`.
+
+```ts
+/** Aggregate root: changes only through its business methods, each of which returns the event it produces. */
+export class Order {
+  readonly #id: OrderId;
+  readonly #customerId: CustomerId;
+  #status: OrderStatus;
+
+  private constructor(id: OrderId, customerId: CustomerId, status: OrderStatus) {
+    this.#id = id;
+    this.#customerId = customerId;
+    this.#status = status;
+  }
+
+  /** A new order, once OrderPolicy has accepted it. */
+  static place(id: OrderId, customerId: CustomerId): Order {
+    return new Order(id, customerId, 'placed');
+  }
+
+  /** Rebuilds a stored order without applying the creation rules again. */
+  static restore(id: OrderId, customerId: CustomerId, status: OrderStatus): Order {
+    return new Order(id, customerId, status);
+  }
+
+  /** Cancels a placed order. @throws OrderNotCancellable when the order is no longer placed */
+  cancel(cancelledAt: Temporal.Instant): OrderCancelled {
+    if (this.#status !== 'placed') {
+      throw new OrderNotCancellable(this.#id, this.#status);
+    }
+    this.#status = 'cancelled';
+    return { kind: 'order_cancelled', orderId: this.#id, customerId: this.#customerId, cancelledAt };
+  }
+```
+
+```ts
+export class OrderNotCancellable extends Error {
+  override readonly name = 'OrderNotCancellable';
+  readonly kind = 'not_cancellable';
+  readonly orderId: OrderId;
+  readonly status: OrderStatus;
+```
+
+```ts
+/** Every business rule an order can refuse: one closed set, mapped exhaustively at each inbound boundary. */
+export type OrderRuleViolation = OrderNotCancellable;
+```
+
+The test needs no double: the aggregate is plain code (TEST-001).
+
+```ts
+  it('should refuse to cancel an order that is no longer placed', () => {
+    const order = Order.restore(ORDER_ID, ALICE, 'cancelled');
+
+    expect(() => order.cancel(NOW)).toThrow(OrderNotCancellable);
+    expect(order.status).toBe('cancelled');
+  });
+```

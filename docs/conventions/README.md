@@ -1,6 +1,6 @@
 # Development conventions
 
-Version **0.6.0** · see `CHANGELOG.md`.
+Version **0.7.0** · see `CHANGELOG.md`.
 
 A shared core of conventions, identical in every repository that uses it, so that people and AI coding agents write
 code that fits the first time. The core assumes no language and no architecture: those are the repository's choice,
@@ -14,6 +14,7 @@ plus `docs/DEVIATIONS.md`, `docs/GLOSSARY.md` and `docs/adr/`.
 |---|---|
 | `architecture.md` | Business rules apart from I/O, dependency direction, transactions, events, ADRs, APIs, migrations (ARCH-nnn) |
 | `architectures/hexagonal.md` | Optional: layers, ports and adapters, and their names, for repositories that follow it (HEXA-nnn) |
+| `architectures/ddd.md` | Optional, on top of the hexagon: bounded contexts, aggregates, domain events, refusals (DOMN-nnn) |
 | `consistency.md` | Imitation, one way per concern, naming, small diffs, glossary (CONS-nnn) |
 | `code-design.md` | Composition, flag parameters, command-query separation, short functions, money, exceptions (CODE-nnn) |
 | `good-practices.md` | Null-safety, immutability, time, validation, security, idempotence, SOLID (PRAC-nnn) |
@@ -21,15 +22,15 @@ plus `docs/DEVIATIONS.md`, `docs/GLOSSARY.md` and `docs/adr/`.
 | `testing.md` | Test pyramid, test-first, behavior over implementation, coverage, definition of done (TEST-nnn) |
 | `llm.md` | Optional: prompts, tools and model output in applications that use a language model (LLMS-nnn) |
 | `languages/java.md` | Optional: concrete Java rules and default libraries (JAVA-nnn) |
-| `languages/java-examples.md` | Java code for each building block of the hexagonal architecture (EX-01 to EX-10) |
+| `languages/java-examples.md` | Java code for each building block of the hexagonal architecture (EX-01 to EX-10) and the aggregate (EX-11) |
 | `languages/typescript.md` | Optional: concrete TypeScript rules and default libraries (TSCR-nnn) |
-| `languages/typescript-examples.md` | TypeScript code for each building block (EX-01 to EX-10, same blocks as Java) |
+| `languages/typescript-examples.md` | TypeScript code for each building block (EX-01 to EX-11, same blocks as Java) |
 | `templates/` | `AGENTS.md`, `CLAUDE.md.template`, `DEVIATIONS.md`, `GLOSSARY.md`, `ADR.md` for a repository |
 
 ## When to read which file
 
 - Before any code change: `architecture.md`, `consistency.md`, `code-design.md`, the architecture the repository
-  declares (`architectures/hexagonal.md` or its `AGENTS.md`), the language file if there is one, and the
+  declares (`architectures/hexagonal.md`, with `architectures/ddd.md` when declared, or its `AGENTS.md`), the language file if there is one, and the
   repository's `docs/GLOSSARY.md`.
 - When writing a new building block: the matching example in the language's examples file.
 - Before writing a test: `testing.md`.
@@ -61,7 +62,7 @@ Every rule has a stable identifier: a four-letter prefix and a number (`ARCH-002
 CONS consistency, CODE code design, PRAC good practices, OPER operations, TEST testing, LLMS language models, and one
 per language (JAVA for Java, TSCR for TypeScript). Cite the identifier in reviews, deviations and ADRs. Each rule
 states its strength (**MUST** or **SHOULD**), why it exists, and what checks it. HEXA marks the optional hexagonal
-architecture file.
+architecture file, DOMN the optional domain-driven design file.
 
 ## Tools
 

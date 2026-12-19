@@ -35,7 +35,8 @@ object across the application; convert to a raw type only at the boundary that n
 ### CONS-005 — Expected outcomes are typed results; exceptions are for bugs and infrastructure; one error mapping per inbound boundary
 **SHOULD.** A business outcome that can happen (rejected, not found, already done) is part of the return type, as a
 closed set of results. Exceptions signal bugs and infrastructure failures. Each inbound boundary (HTTP, tool,
-consumer) maps results and exceptions to its own protocol in one place.
+consumer) maps results and exceptions to its own protocol in one place. Under `architectures/ddd.md`, an aggregate's
+business method throws its refusal instead (DOMN-004).
 *Why:* the caller cannot forget an expected case, and errors look the same everywhere at a boundary.
 *Checked by:* review.
 

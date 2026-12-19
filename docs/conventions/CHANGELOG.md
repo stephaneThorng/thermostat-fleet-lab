@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 — 2026-12-19
+
+Domain-driven design inside the hexagon, as an optional file. No identifier changes.
+
+- New `architectures/ddd.md`, declared in `AGENTS.md` on top of `hexagonal.md`: DOMN-001 (MUST, bounded contexts never
+  import each other), DOMN-002 (MUST, the aggregate root changes only through business methods; `place` and
+  `restore` factories), DOMN-003 (a business method returns its event), DOMN-004 (a refusal is an exception of one
+  closed hierarchy per context, mapped exhaustively), DOMN-005 (one aggregate per transaction, optimistic version).
+- PRAC-002, PRAC-013 and CONS-005 name their exception under `ddd.md`: aggregate roots are mutable, an aggregate's
+  decision is its method, its refusal is thrown. Decisions computed from data stay pure functions.
+- PRAC-010: a use case interface stays even with one implementation: it is the boundary of HEXA-002.
+- New EX-11 in both examples files (`Order.cancel` returns `OrderCancelled` or throws `OrderNotCancellable`), with
+  its compiled code and tests; `OrderStatus` gains `CANCELLED`.
+- `templates/AGENTS.md` mentions `ddd.md` in the *Architecture* section.
+
 ## 0.6.0 — 2026-12-19
 
 Lessons from a modular monolith with an outbox (Spring Boot, MariaDB, RabbitMQ). No identifier changes.

@@ -433,3 +433,67 @@ class ArchitectureTest {
     // "Port"; classes of the application root end with "Service".
 }
 ```
+
+## EX-11 — Aggregate: a business method that returns its event or throws a closed refusal
+Rules: DOMN-002, DOMN-003, DOMN-004, ARCH-002, PRAC-012, JAVA-004, JAVA-008. Only with `architectures/ddd.md`.
+
+```java
+/** Aggregate root: changes only through its business methods, each of which returns the event it produces. */
+@NullMarked
+public final class Order {
+
+    private final OrderId id;
+    private final CustomerId customerId;
+    private OrderStatus status;
+
+    private Order(OrderId id, CustomerId customerId, OrderStatus status) {
+        this.id = id;
+        this.customerId = customerId;
+        this.status = status;
+    }
+
+    /** A new order, once OrderPolicy has accepted it. */
+    public static Order place(OrderId id, CustomerId customerId) {
+        return new Order(id, customerId, OrderStatus.PLACED);
+    }
+
+    /** Rebuilds a stored order without applying the creation rules again. */
+    public static Order restore(OrderId id, CustomerId customerId, OrderStatus status) {
+        return new Order(id, customerId, status);
+    }
+
+    /** Cancels a placed order. @throws OrderNotCancellable when the order is no longer placed */
+    public OrderCancelled cancel(Instant cancelledAt) {
+        if (status != OrderStatus.PLACED) {
+            throw new OrderNotCancellable(id, status);
+        }
+        status = OrderStatus.CANCELLED;
+        return new OrderCancelled(id, customerId, cancelledAt);
+    }
+```
+
+```java
+/** Domain event: stored in the outbox in the same transaction as the order (ARCH-011). */
+@NullMarked
+public record OrderCancelled(OrderId orderId, CustomerId customerId, Instant cancelledAt) {}
+```
+
+```java
+/** Every business rule an order can refuse: one closed hierarchy, mapped exhaustively at each inbound boundary. */
+@NullMarked
+public abstract sealed class OrderRuleViolation extends RuntimeException permits OrderNotCancellable {
+```
+
+The test needs no double: the aggregate is plain code (TEST-001).
+
+```java
+    @Test
+    void shouldRefuseToCancelAnOrderThatIsNoLongerPlaced() {
+        Order order = Order.restore(ORDER_ID, ALICE, OrderStatus.CANCELLED);
+
+        OrderNotCancellable refused = assertThrows(OrderNotCancellable.class, () -> order.cancel(NOW));
+
+        assertEquals(OrderStatus.CANCELLED, refused.status());
+        assertEquals(OrderStatus.CANCELLED, order.status());
+    }
+```

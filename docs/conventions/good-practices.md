@@ -11,7 +11,8 @@ compiler or a checker enforces it. A method that may find nothing returns an exp
 
 ### PRAC-002 — Immutable by default
 **SHOULD.** Data objects are immutable: fields set once in the constructor, collections copied defensively, no
-setters. Mutation stays local to a function.
+setters. Mutation stays local to a function. The roots of aggregates are the exception under `architectures/ddd.md`
+(DOMN-002).
 *Why:* immutable objects can be shared, cached and reasoned about without tracking who changed them.
 *Checked by:* review.
 
@@ -69,7 +70,8 @@ the same interface, wired in the composition place (ARCH-005). Never cache insid
 ### PRAC-010 — No dead code, no unused abstraction
 **SHOULD.** Delete code that is not called, state that is never read and parameters that are ignored. Do not write
 code "for later". An interface needs two implementations to be a real seam; for an interface to an outside system, the
-hand-written fake used by the tests counts as the second one, so such interfaces stay.
+hand-written fake used by the tests counts as the second one, so such interfaces stay. A use case interface stays
+too: it is the boundary inbound adapters depend on (HEXA-002), and their tests fake it.
 *Why:* unused code misleads readers and tools into imitating it.
 *Checked by:* review.
 
@@ -95,6 +97,8 @@ a result, without side effects, hidden state or I/O; the code around them does t
 - A validation that can fail for several reasons returns all of them, not only the first.
 - The language's own features are enough (closed types, exhaustive matching, immutable values, pipelines); a
   functional programming library is a dependency like any other (CONS-002).
+Under `architectures/ddd.md`, a decision that changes an aggregate is its business method instead (DOMN-003); a
+decision computed from data stays a pure function.
 *Why:* pure functions are trivial to test and safe to reuse, and a decision returned as a value can be tested
 without any infrastructure.
 *Checked by:* review.

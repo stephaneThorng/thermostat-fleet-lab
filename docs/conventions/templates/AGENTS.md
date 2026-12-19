@@ -33,7 +33,8 @@ creating a building block or changing a behavior, read:
      local values live. -->
 
 ## Architecture
-<!-- ARCH-010. Either: "Follow `docs/conventions/architectures/hexagonal.md`." Or the repository's own, in a few lines:
+<!-- ARCH-010. Either: "Follow `docs/conventions/architectures/hexagonal.md`" (and `architectures/ddd.md` for
+     aggregates and bounded contexts). Or the repository's own, in a few lines:
      its layers or modules, what may depend on what, where business rules, entry points, outside-system code and the
      composition place live. In an existing code base, describe the structure already there. -->
 

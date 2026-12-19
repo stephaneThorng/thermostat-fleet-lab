@@ -3,7 +3,8 @@
 Optional: a repository follows this file when its `AGENTS.md` says so (ARCH-010). It fits an application with
 several entry points (HTTP, messages, LLM tools, jobs) and business rules worth isolating from them, and a legacy
 code base being moved piece by piece behind ports. A small service, a script or a CRUD over one table does not need
-it. The core rules still apply; this file adds the layers, their dependencies and their names.
+it. The core rules still apply; this file adds the layers, their dependencies and their names. `ddd.md` adds
+aggregates, domain events and bounded contexts on top of it.
 
 ```
             inbound adapters                                   outbound adapters

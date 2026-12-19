@@ -54,12 +54,13 @@ Environment variables (database, RabbitMQ): `.env.example`, to copy to `.env` (n
 ## Architecture
 Repository-specific architecture, imposed by the brief (ARCH-010): a modular monolith, one hexagon per bounded
 context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
-`docs/conventions/architectures/hexagonal.md` but follows the brief's naming, not HEXA-004 / HEXA-005.
+`docs/conventions/architectures/hexagonal.md` but follows the brief's naming, not HEXA-004 / HEXA-005, and follows
+`docs/conventions/architectures/ddd.md` (DOMN-001 to DOMN-005).
 - `domain` (`model`, `event`, `port`): aggregates, value objects, events and outbound ports. Standard library only
   (ARCH-001). Aggregates are rich ([ADR-0002](docs/adr/0002-ddd-in-the-hexagon.md)): the root holds the rules
   (`complete()`, `cancel()`, and on the Fleet side the setpoint change), changes its state and **returns the event**
-  it produces; a violated rule throws a business exception from the context's `sealed` hierarchy. Do not rewrite them
-  as pure functions or typed results despite PRAC-013 and CONS-005 (see `docs/DEVIATIONS.md`).
+  it produces (DOMN-003); a violated rule throws a business exception from the context's `sealed` hierarchy
+  (DOMN-004). Do not rewrite them as pure functions or typed results.
 - `application`: one use case per class, named `<Action>UseCase`, without interface (`ScheduleInstallationUseCase`,
   `CompleteInstallationUseCase`…), with one public `@Transactional` method `handle(...)`; it orchestrates the
   aggregate and the ports and opens the transaction (ARCH-003). It decides nothing.
@@ -116,4 +117,4 @@ and adapter in `adapter/out/persistence`, tested against MariaDB (Testcontainers
   connections in READ COMMITTED (`application.yaml`) so that `@Version` reports the conflict.
 
 ## Conventions version
-0.6.0
+0.7.0

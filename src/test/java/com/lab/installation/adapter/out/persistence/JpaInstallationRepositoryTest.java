@@ -67,24 +67,26 @@ class JpaInstallationRepositoryTest {
         assertThat(repository.findById(InstallationId.generate())).isEmpty();
     }
 
+    /** Refused in save itself, not at commit: a use case logs its success only after a write that really happened. */
     @Test
-    void shouldRefuseToOverwriteConcurrentModification() {
+    void shouldRefuseToOverwriteConcurrentModificationAsSoonAsItIsSaved() {
         InstallationId id = savedScheduledInstallation();
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         TransactionTemplate concurrentTransaction = new TransactionTemplate(transactionManager);
         concurrentTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
-        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
-                    Installation stale = repository.findById(id).orElseThrow();
-                    concurrentTransaction.executeWithoutResult(concurrent -> {
-                        Installation fresh = repository.findById(id).orElseThrow();
-                        fresh.cancel(NOW);
-                        repository.save(fresh);
-                    });
-                    stale.complete(NOW);
-                    repository.save(stale);
-                }))
-                .isInstanceOf(OptimisticLockingFailureException.class);
+        transaction.executeWithoutResult(status -> {
+            Installation stale = repository.findById(id).orElseThrow();
+            concurrentTransaction.executeWithoutResult(concurrent -> {
+                Installation fresh = repository.findById(id).orElseThrow();
+                fresh.cancel(NOW);
+                repository.save(fresh);
+            });
+            stale.complete(NOW);
+
+            assertThatThrownBy(() -> repository.save(stale)).isInstanceOf(OptimisticLockingFailureException.class);
+            status.setRollbackOnly();
+        });
         assertThat(repository.findById(id).orElseThrow().status()).isEqualTo(InstallationStatus.CANCELLED);
     }
 

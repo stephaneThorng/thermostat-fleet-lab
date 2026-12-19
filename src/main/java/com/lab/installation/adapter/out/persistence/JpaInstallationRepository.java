@@ -18,7 +18,8 @@ class JpaInstallationRepository implements InstallationRepositoryPort {
 
     /**
      * In the use case transaction, the entity is the one loaded by findById: its version is checked on write, and a
-     * concurrent change fails instead of being overwritten.
+     * concurrent change fails instead of being overwritten. Flushed at once, so that the conflict is raised here and
+     * not at commit: what the use case does after save, such as logging its success, happens only if the write did.
      */
     @Override
     public void save(Installation installation) {
@@ -26,7 +27,7 @@ class JpaInstallationRepository implements InstallationRepositoryPort {
                 .findById(installation.id().value())
                 .map(existing -> existing.update(installation))
                 .orElseGet(() -> InstallationJpaEntity.from(installation));
-        installations.save(entity);
+        installations.saveAndFlush(entity);
     }
 
     @Override

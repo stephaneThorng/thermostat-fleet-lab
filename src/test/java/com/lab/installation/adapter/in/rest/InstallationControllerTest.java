@@ -157,6 +157,18 @@ class InstallationControllerTest {
     }
 
     @Test
+    void shouldGiveTheTraceIdInEveryProblemSoThatSupportFindsTheLogs() {
+        String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+        String traceParent = "00-" + traceId + "-00f067aa0ba902b7-01";
+
+        JsonNode ours = postWithTrace("/installations/" + UUID.randomUUID() + "/complete", traceParent);
+        JsonNode framework = postWithTrace("/installations/not-a-uuid/complete", traceParent);
+
+        assertThat(ours.get("traceId").asString()).isEqualTo(traceId);
+        assertThat(framework.get("traceId").asString()).isEqualTo(traceId);
+    }
+
+    @Test
     void shouldAnswerBadRequestForMalformedIdentifier() {
         var response = post("/installations/not-a-uuid/complete", null);
 
@@ -193,6 +205,14 @@ class InstallationControllerTest {
                     contentType,
                     text.isEmpty() ? jsonMapper.nullNode() : jsonMapper.readTree(text));
         });
+    }
+
+    private JsonNode postWithTrace(String path, String traceParent) {
+        return jsonMapper.readTree(http.post()
+                .uri(path)
+                .header("traceparent", traceParent)
+                .retrieve()
+                .body(String.class));
     }
 
     private String statusOf(UUID id) {

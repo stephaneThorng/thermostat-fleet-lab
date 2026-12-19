@@ -18,10 +18,10 @@ Exploitation : deux instances derrière HAProxy, MariaDB, RabbitMQ, ELK, Prometh
 | Rôle | Un technicien planifie puis termine la pose d'un thermostat chez un client | Piloter les thermostats en service |
 | Agrégat racine | `Installation` | `Device` |
 | Value objects | `InstallationId`, `CustomerId`, `SerialNumber` (`VT-` + 8 chiffres), `Address` | `DeviceId`, `Temperature` (7 à 28 °C, pas de 0,5, `BigDecimal`) |
-| Cycle de vie | PLANIFIÉE → TERMINÉE, ou PLANIFIÉE → ANNULÉE | ACTIF ↔ HORS_LIGNE |
+| Cycle de vie | SCHEDULED → COMPLETED, ou SCHEDULED → CANCELLED | ACTIF ↔ HORS_LIGNE |
 | Invariants | On ne termine pas une installation annulée ; on n'annule pas une installation terminée | Consigne dans la plage ; une commande au plus toutes les 30 s par appareil, sur toutes les instances ; un appareil HORS_LIGNE refuse les commandes |
-| Publie | `InstallationTerminee` | `ConsigneModifiee` |
-| Consomme | — | `InstallationTerminee` (crée le `Device`) |
+| Publie | `InstallationCompleted` | `ConsigneModifiee` |
+| Consomme | — | `InstallationCompleted` (crée le `Device`) |
 
 Le Parc a son propre modèle : il ne réutilise aucune classe d'Installation et ne connaît d'elle que le `customerId`
 et le numéro de série (référence par identifiant).
@@ -34,15 +34,15 @@ flowchart LR
         I[Installation] --> OI[(outbox)]
     end
     subgraph Parc["Parc (aval)"]
-        L[InstallationTermineeListener] --> D[Device]
+        L[InstallationCompletedListener] --> D[Device]
         D --> OP[(outbox)]
     end
     OI -- relais --> X{{"RabbitMQ<br/>exchange lab.events"}}
-    X -- InstallationTerminee --> L
+    X -- InstallationCompleted --> L
     OP -- relais --> X
 ```
 
-- Relation : Installation est en amont et Parc en aval. Le contrat entre eux est l'événement `InstallationTerminee`,
+- Relation : Installation est en amont et Parc en aval. Le contrat entre eux est l'événement `InstallationCompleted`,
   publié dans un format d'échange (published language) qui ne contient pas les classes du domaine.
 - Le listener du Parc traduit ce message dans son propre modèle (couche anticorruption minimale).
 
@@ -50,8 +50,8 @@ flowchart LR
 
 | Événement | Émetteur | Contenu | Consommateurs |
 |---|---|---|---|
-| `InstallationTerminee` | Installation | `eventId`, `installationId`, `customerId`, `serialNumber`, date de fin | Parc (création du `Device`) |
-| `ConsigneModifiee` | Parc | `eventId`, `deviceId`, ancienne et nouvelle consigne | Vue de lecture `device_summary` (US6) |
+| `InstallationCompleted` | Installation | `installationId`, `customerId`, `serialNumber`, `completedAt` ; le `messageId` est dans l'enveloppe, généré par l'outbox | Parc (création du `Device`) |
+| `ConsigneModifiee` | Parc | `deviceId`, ancienne et nouvelle consigne | Vue de lecture `device_summary` (US6) |
 
 Exchange : `lab.events`. Queues, routing keys et DLQ : à compléter quand l'application les déclare (US2, US3).
 

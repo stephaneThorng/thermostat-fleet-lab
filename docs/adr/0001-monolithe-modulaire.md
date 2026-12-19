@@ -3,7 +3,7 @@
 Status: proposed · Date: 2026-12-19
 
 ## Context
-Le service couvre deux bounded contexts, Installation et Parc, reliés par un seul événement (`InstallationTerminee`).
+Le service couvre deux bounded contexts, Installation et Parc, reliés par un seul événement (`InstallationCompleted`).
 L'environnement cible (celui de Voltalis) déploie des monolithes modulaires sur plusieurs instances derrière HAProxy,
 sans Kubernetes. Le projet doit tenir en quatre jours.
 

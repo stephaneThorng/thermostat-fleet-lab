@@ -18,7 +18,7 @@ les agrégats en fonctions pures.
   et un `switch` à chaque appel.
 
 **Comment l'événement sort de l'agrégat**
-- **La méthode rend l'événement** (`InstallationTerminee terminer(...)`) : explicite, rien à oublier.
+- **La méthode rend l'événement** (`InstallationCompleted complete(...)`) : explicite, rien à oublier.
 - **L'agrégat collecte ses événements** dans une liste interne, vidée par le cas d'usage (`pullEvents()`) : utile
   quand une méthode émet plusieurs événements, mais un état caché qu'on peut oublier de vider. La variante Spring
   (`AbstractAggregateRoot`, `@DomainEvents`) est exclue : pas de Spring dans le domaine.
@@ -30,25 +30,25 @@ L'agrégat rend son événement ; une règle violée lève une exception métier
   paramètre (`Instant`, lu depuis le `Clock` par le cas d'usage).
 
   ```java
-  public InstallationTerminee terminer(Instant fin) {
-      if (statut != InstallationStatus.PLANIFIEE) {
-          throw new TransitionInterdite(id, statut, InstallationStatus.TERMINEE);
+  public InstallationCompleted complete(Instant completedAt) {
+      if (status != InstallationStatus.SCHEDULED) {
+          throw new InvalidStatusTransition(id, status, InstallationStatus.COMPLETED);
       }
-      statut = InstallationStatus.TERMINEE;
-      return new InstallationTerminee(id, customerId, serialNumber, fin);
+      status = InstallationStatus.COMPLETED;
+      return new InstallationCompleted(id, customerId, serialNumber, completedAt);
   }
   ```
 - **Exceptions métier** : une hiérarchie `sealed` par contexte, sans dépendance technique, qui porte l'identifiant
-  concerné et la raison. Installation : `TransitionInterdite`. Parc : `AntiRebond`, `AppareilHorsLigne`, et
-  `TransitionInterdite` si besoin.
+  concerné et la raison. Installation : `InstallationRuleViolation permits InvalidStatusTransition`. Parc : anti-rebond et appareil hors
+  ligne (noms à fixer avec le Parc).
 - **Value objects et événements** : records, validés dans le constructeur compact. Une valeur invalide reçue de
   l'extérieur (numéro de série, consigne hors plage) est rejetée à la frontière lors du parsing (PRAC-015) : donnée mal
   formée, 400.
 - **Cas d'usage** : chargent l'agrégat par son port, appellent la méthode métier, enregistrent l'agrégat et écrivent
   l'événement rendu dans l'outbox, dans la même transaction. Ils ne décident rien.
 - **Adaptateurs entrants** : un seul `@RestControllerAdvice` par contexte traduit les exceptions métier avec un
-  `switch` exhaustif sur la hiérarchie `sealed`, sans `default` : `TransitionInterdite` et `AppareilHorsLigne` → 409,
-  `AntiRebond` → 429, conflit `@Version` → 409. Il logue chaque refus en WARN avec sa raison et l'identifiant de
+  `switch` exhaustif sur la hiérarchie `sealed`, sans `default` : `InvalidStatusTransition` et appareil hors ligne → 409,
+  anti-rebond → 429, conflit `@Version` → 409. Il logue chaque refus en WARN avec sa raison et l'identifiant de
   l'appareil, et incrémente un compteur par raison.
 
 Raison : la règle reste dans l'agrégat, comme le veut le DDD, et le chemin nominal reste linéaire. La hiérarchie

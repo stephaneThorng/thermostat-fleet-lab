@@ -3,7 +3,7 @@
 ## What this repo is
 Lab de préparation d'entretien : un service « parc de thermostats » en deux bounded contexts, Installation (un
 technicien planifie puis termine la pose d'un thermostat) et Parc (pilotage des thermostats en service), reliés par
-l'événement `InstallationTerminee`. Entrées : API REST, consommateur RabbitMQ, tâche planifiée. Le cahier des charges
+l'événement `InstallationCompleted` (« InstallationTerminée » dans les consignes). Entrées : API REST, consommateur RabbitMQ, tâche planifiée. Le cahier des charges
 est `Projet lab Voltalis – consignes.md` ; l'architecture et les choix sont dans `ARCHITECTURE.md`.
 
 ## Mandatory reading
@@ -57,7 +57,7 @@ context ([ADR-0001](docs/adr/0001-monolithe-modulaire.md)). Elle s'inspire de
 `docs/conventions/architectures/hexagonal.md` mais suit le nommage des consignes, pas celui de HEXA-004 / HEXA-005.
 - `domain` (`model`, `event`, `port`) : agrégats, value objects, événements et ports sortants. Bibliothèque standard
   uniquement (ARCH-001). Les agrégats sont riches ([ADR-0002](docs/adr/0002-ddd-dans-l-hexagone.md)) : la racine
-  porte les règles (`terminer()`, `annuler()`, `changerConsigne()`), change son état et **rend l'événement** produit ;
+  porte les règles (`complete()`, `cancel()`, et côté Parc le changement de consigne), change son état et **rend l'événement** produit ;
   une règle violée lève une exception métier d'une hiérarchie `sealed` du contexte. Ne pas les réécrire en fonctions
   pures ni en résultats typés malgré PRAC-013 et CONS-005 (voir `docs/DEVIATIONS.md`).
 - `application` : un cas d'usage par classe (`PlanifierInstallation`, `ChangerConsigne`…), qui orchestre l'agrégat et
@@ -65,6 +65,7 @@ context ([ADR-0001](docs/adr/0001-monolithe-modulaire.md)). Elle s'inspire de
 - `adapter/in` (`rest`, `messaging`, `scheduler`) appelle les cas d'usage ; `adapter/out` (`persistence`, `outbox`,
   `gateway`) implémente les ports du domaine et traduit (entités JPA, DTO) : un objet du domaine ne sort jamais tel
   quel (ARCH-004).
+- Code en anglais ; les termes français des consignes correspondent aux noms du code dans `docs/GLOSSARY.md`.
 - Dépendances : `adapter` → `application` → `domain`. `installation` et `parc` ne s'importent jamais ;
   `shared` ne contient que de la technique (outbox).
 - Composition : Spring (scan des composants, constructeurs) ; `Clock` fourni par `com.lab.ClockConfiguration`.

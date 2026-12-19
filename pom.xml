@@ -187,6 +187,7 @@
                 <artifactId>spotless-maven-plugin</artifactId>
                 <version>${spotless.version}</version>
                 <configuration>
+                    <lineEndings>UNIX</lineEndings>
                     <java>
                         <palantirJavaFormat>
                             <version>${palantir-java-format.version}</version>

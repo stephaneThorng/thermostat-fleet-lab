@@ -22,8 +22,20 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  rabbitmq:
+    # The relay marks a message as published only once the broker has confirmed it.
+    publisher-confirm-type: simple
+    connection-timeout: 5s
   lifecycle:
     timeout-per-shutdown-phase: 20s
+
+lab:
+  outbox:
+    relay:
+      enabled: true
+      fixed-delay: PT2S
+      batch-size: 100
+      confirm-timeout: 5s
 
 server:
   shutdown: graceful

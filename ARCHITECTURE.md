@@ -54,7 +54,9 @@ flowchart LR
 | `InstallationCancelled` | Installation | `installationId`, `customerId`, `serialNumber`, `cancelledAt` | None yet |
 | `SetpointChanged` | Fleet | `deviceId`, old and new setpoint | Read model `device_summary` (US6) |
 
-Exchange: `lab.events`. Queues, routing keys and DLQ: to be filled in when the application declares them (US2, US3).
+Exchange: `lab.events` (topic, durable), declared by the application. Routing key and AMQP `type` = the event type
+(`InstallationCompleted`); `messageId` = the outbox message id; headers `aggregateType`, `aggregateId`; body = the
+JSON payload. Queues and DLQ belong to their consumers (US3): until a queue is bound, the exchange drops the message.
 
 ### Path of an event, without loss or double processing
 
@@ -133,6 +135,19 @@ and the send are not atomic, so an event can be lost (commit, then broker down o
 rolled back. The outbox table sits **in the same database** as the aggregate: the atomicity comes from the local
 transaction, and the relay retries until RabbitMQ accepts the message. A separate database would bring the dual write
 back (or require XA).
+
+### Outbox relay: one transaction per batch, broker confirms, no ShedLock
+`OutboxRelay` locks a batch of pending messages (`FOR UPDATE SKIP LOCKED`), publishes it, waits for RabbitMQ's
+publisher confirms, then marks it published, all in one transaction. If RabbitMQ is down or does not confirm in time
+(5 s), the transaction rolls back and the messages stay pending for the next run (every 2 s). The relay runs on every
+instance: `SKIP LOCKED` makes an instance skip the rows another one holds instead of waiting, so ShedLock is not
+needed here. A crash between the confirm and the commit publishes the batch again: delivery is at least once, and the
+consumer is idempotent on `messageId` (US3).
+Discarded: marking before publishing (a message lost if the send fails), publishing without confirms (a message lost
+if the broker drops it), and one relay elected with ShedLock (a single instance doing all the work, and still at
+least once).
+What protects this choice: `OutboxRelayTest` (publication with `messageId`, broker down then back, two instances),
+seen failing once without `SKIP LOCKED`.
 
 ### Debounce shared between instances
 *To be decided (US4): where the last command date is stored, and how the check survives two instances.*

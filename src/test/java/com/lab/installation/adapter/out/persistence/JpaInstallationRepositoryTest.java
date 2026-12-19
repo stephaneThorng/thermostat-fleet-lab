@@ -3,7 +3,7 @@ package com.lab.installation.adapter.out.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.lab.TestcontainersConfiguration;
+import com.lab.IntegrationTest;
 import com.lab.installation.domain.model.Address;
 import com.lab.installation.domain.model.CustomerId;
 import com.lab.installation.domain.model.Installation;
@@ -14,16 +14,13 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** The adapter against a real MariaDB: round-trip translation, status update, optimistic locking. */
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@IntegrationTest
 class JpaInstallationRepositoryTest {
 
     private static final CustomerId CUSTOMER_ID =

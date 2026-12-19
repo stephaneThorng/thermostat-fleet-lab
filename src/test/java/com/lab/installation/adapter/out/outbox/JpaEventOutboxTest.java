@@ -2,7 +2,7 @@ package com.lab.installation.adapter.out.outbox;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.lab.TestcontainersConfiguration;
+import com.lab.IntegrationTest;
 import com.lab.installation.domain.event.InstallationCompleted;
 import com.lab.installation.domain.model.CustomerId;
 import com.lab.installation.domain.model.InstallationId;
@@ -11,13 +11,10 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.transaction.IllegalTransactionStateException;
 
 /** Message content is checked by InstallationControllerTest; here, the transaction guarantee. */
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@IntegrationTest
 class JpaEventOutboxTest {
 
     @Autowired

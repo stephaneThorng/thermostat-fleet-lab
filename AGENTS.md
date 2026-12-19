@@ -76,9 +76,11 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 ## Layout
 `$M` = `src/main/java/com/lab`, `$T` = `src/test/java/com/lab`.
 - `$M/installation`, `$M/fleet`: the two bounded contexts, same structure (see Architecture).
-- `$M/shared/outbox`: `OutboxMessage`, `OutboxMessageRepository`, later `OutboxRelay`.
+- `$M/shared/outbox`: `OutboxMessage`, `OutboxMessageRepository`, `OutboxRelay` and its scheduler, the `lab.events`
+  exchange.
 - `$T/architecture/ArchitectureTest.java`: the architecture rules.
 - `$T/TestcontainersConfiguration.java`: MariaDB and RabbitMQ for integration tests and `spring-boot:test-run`.
+- `$T/IntegrationTest.java`: the annotation of every integration test (one shared context, scheduled relay off).
 - `src/main/resources/db/migration`: Flyway migrations (`V<n>__<description>.sql`).
 
 ## How the conventions are enforced here
@@ -115,6 +117,8 @@ and adapter in `adapter/out/persistence`, tested against MariaDB (Testcontainers
 - Testcontainers 2: renamed artifacts (`testcontainers-mariadb`, `org.testcontainers.mariadb.MariaDBContainer`).
 - MariaDB 11.8 in REPEATABLE READ raises error 1020 on concurrent writes, untranslated by Spring (500): keep the
   connections in READ COMMITTED (`application.yaml`) so that `@Version` reports the conflict.
+- Integration tests use `@IntegrationTest`, not their own `@SpringBootTest`: another configuration starts another
+  context with its own containers, and the scheduled relay would take outbox messages from under the tests.
 
 ## Conventions version
 0.7.0

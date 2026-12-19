@@ -2,7 +2,7 @@ package com.lab.installation.adapter.in.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.lab.TestcontainersConfiguration;
+import com.lab.IntegrationTest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,9 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,8 +19,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** US1 through real HTTP calls, against MariaDB (Testcontainers): statuses, Problem Details and outbox row. */
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@IntegrationTest
 class InstallationControllerTest {
 
     private static final String CUSTOMER_ID = "22222222-2222-2222-2222-222222222222";

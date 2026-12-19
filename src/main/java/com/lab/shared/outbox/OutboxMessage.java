@@ -76,4 +76,9 @@ public class OutboxMessage {
     public @Nullable Instant publishedAt() {
         return publishedAt;
     }
+
+    /** Called by the relay once RabbitMQ has confirmed the message. */
+    void markPublished(Instant at) {
+        this.publishedAt = at;
+    }
 }

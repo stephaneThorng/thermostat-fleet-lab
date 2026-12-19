@@ -59,13 +59,14 @@ class OutboxRelayTest {
 
     private final Queue subscriber = new AnonymousQueue();
 
+    /** Binds to the exchange the application declares: the test fails if it stops declaring it. */
     @BeforeEach
     void subscribeToEveryEvent() {
         repository.deleteAll();
-        TopicExchange events = new TopicExchange(OutboxRabbitConfiguration.EVENTS_EXCHANGE, true, false);
-        amqpAdmin.declareExchange(events);
         amqpAdmin.declareQueue(subscriber);
-        amqpAdmin.declareBinding(BindingBuilder.bind(subscriber).to(events).with("#"));
+        amqpAdmin.declareBinding(BindingBuilder.bind(subscriber)
+                .to(new TopicExchange(OutboxRabbitConfiguration.EVENTS_EXCHANGE))
+                .with("#"));
     }
 
     @AfterEach
@@ -101,10 +102,12 @@ class OutboxRelayTest {
     @Test
     void shouldKeepMessagesPendingWhileRabbitMqIsDownThenPublishThemWhenItIsBack() {
         UUID id = savePending();
-        OutboxRelay relayWithBrokerDown = new OutboxRelay(
-                repository, new RabbitTemplate(unreachableBroker()), transactionManager, clock, properties);
+        OutboxRelay relayWithBrokerDown =
+                new OutboxRelay(repository, new RabbitTemplate(unreachableBroker()), clock, properties);
 
-        assertThatThrownBy(relayWithBrokerDown::relayPendingBatch).isInstanceOf(AmqpConnectException.class);
+        // Built by hand, so without Spring's proxy: the test opens the transaction the proxy would open.
+        assertThatThrownBy(() -> inTransaction(relayWithBrokerDown::relayPendingBatch))
+                .isInstanceOf(AmqpConnectException.class);
         assertThat(publishedAt(id)).isNull();
 
         assertThat(relay.relayPendingBatch()).isEqualTo(1);
@@ -117,12 +120,11 @@ class OutboxRelayTest {
         CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch released = new CountDownLatch(1);
         ExecutorService otherInstance = Executors.newSingleThreadExecutor();
-        Future<?> otherRelay =
-                otherInstance.submit(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-                    assertThat(repository.lockPendingBatch(10)).hasSize(1);
-                    locked.countDown();
-                    awaitOrFail(released);
-                }));
+        Future<?> otherRelay = otherInstance.submit(() -> inTransaction(() -> {
+            assertThat(repository.lockPendingBatch(10)).hasSize(1);
+            locked.countDown();
+            awaitOrFail(released);
+        }));
         try {
             assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
 
@@ -142,7 +144,12 @@ class OutboxRelayTest {
                 "InstallationCompleted",
                 PAYLOAD,
                 Instant.parse("2026-12-22T11:30:00Z"));
-        return Objects.requireNonNull(repository.save(message).id());
+        repository.save(message);
+        return message.id();
+    }
+
+    private void inTransaction(Runnable work) {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> work.run());
     }
 
     private Message receive() {

@@ -1,8 +1,6 @@
 package com.lab.shared.outbox;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -18,8 +16,7 @@ public class OutboxMessage {
 
     /** Message identifier, sent as messageId by the relay so that the consumer can be idempotent. */
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private @Nullable UUID id;
+    private UUID id;
 
     private String aggregateType;
     private UUID aggregateId;
@@ -36,6 +33,7 @@ public class OutboxMessage {
 
     private OutboxMessage(
             String aggregateType, UUID aggregateId, String eventType, String payload, Instant occurredAt) {
+        this.id = UUID.randomUUID();
         this.aggregateType = aggregateType;
         this.aggregateId = aggregateId;
         this.eventType = eventType;
@@ -49,7 +47,7 @@ public class OutboxMessage {
         return new OutboxMessage(aggregateType, aggregateId, eventType, payload, occurredAt);
     }
 
-    public @Nullable UUID id() {
+    public UUID id() {
         return id;
     }
 

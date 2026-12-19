@@ -1,0 +1,20 @@
+# Deviations from the conventions
+
+Known gaps between this repository and `docs/conventions/`. New code follows the conventions and the examples file;
+the code listed here is left as is outside a task that asks to fix it. Read only the lines whose *Where* names a file
+you change. Remove a line when its gap is fixed.
+
+## Rules adapted for this repository
+| Rule | Decision |
+|---|---|
+| HEXA-001 to HEXA-006 | Not applicable: the repository declares its own architecture in `AGENTS.md` (ARCH-010), imposed by the brief, with ports in `domain/port` and use cases named after the action (`PlanifierInstallation`). |
+| ARCH-008 | Paths without version (`/installations`, `/devices`): imposed by the brief, internal lab API. Problem Details still apply. |
+| CONS-013 | French for business terms imposed by the brief (`InstallationTerminee`, `ConsigneModifiee`, `terminer()`), English elsewhere (`Device`, `Temperature`). See `docs/GLOSSARY.md`. |
+
+## To fix first
+| Rule | Where | Gap |
+|---|---|---|
+
+## Other gaps
+| Rule | Where | Gap |
+|---|---|---|

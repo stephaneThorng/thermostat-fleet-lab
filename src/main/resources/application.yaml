@@ -1,0 +1,35 @@
+# Les accès à la base et à RabbitMQ viennent de l'environnement (SPRING_DATASOURCE_URL, SPRING_RABBITMQ_HOST...) :
+# voir .env.example. Aucun secret dans ce fichier.
+spring:
+  application:
+    name: lab
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  shutdown: graceful
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0

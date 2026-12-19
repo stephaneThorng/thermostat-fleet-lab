@@ -1,0 +1,5 @@
+# L'image ne reçoit que le jar construit par Maven : tout le reste est exclu.
+*
+!target/*.jar
+target/*.jar.original
+.env

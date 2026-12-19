@@ -21,6 +21,8 @@ import org.jspecify.annotations.Nullable;
 /** Row of the installation table: the JPA translation of the aggregate, which never leaves this adapter. */
 @Entity
 @Table(name = "installation")
+// Hibernate fills the fields by reflection right after the JPA constructor: they are never null once loaded.
+@SuppressWarnings("NotNullFieldNotInitialized")
 class InstallationJpaEntity {
 
     @Id

@@ -117,6 +117,8 @@ and adapter in `adapter/out/persistence`, tested against MariaDB (Testcontainers
 - Testcontainers 2: renamed artifacts (`testcontainers-mariadb`, `org.testcontainers.mariadb.MariaDBContainer`).
 - MariaDB 11.8 in REPEATABLE READ raises error 1020 on concurrent writes, untranslated by Spring (500): keep the
   connections in READ COMMITTED (`application.yaml`) so that `@Version` reports the conflict.
+- JPA entities carry `@SuppressWarnings("NotNullFieldNotInitialized")`: under `@NullMarked`, IntelliJ flags the
+  fields left empty by the JPA constructor, which Hibernate fills by reflection. Do not make them `@Nullable`.
 - Integration tests use `@IntegrationTest`, not their own `@SpringBootTest`: another configuration starts another
   context with its own containers, and the scheduled relay would take outbox messages from under the tests.
 

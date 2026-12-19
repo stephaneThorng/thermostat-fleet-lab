@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
 /** An event waiting to be published, written in the transaction of the aggregate that produced it. */
 @Entity
 @Table(name = "outbox_message")
+// Hibernate fills the fields by reflection right after the JPA constructor: they are never null once loaded.
+@SuppressWarnings("NotNullFieldNotInitialized")
 public class OutboxMessage {
 
     /** Message identifier, sent as messageId by the relay so that the consumer can be idempotent. */

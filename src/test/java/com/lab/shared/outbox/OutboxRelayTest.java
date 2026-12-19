@@ -14,16 +14,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.AmqpConnectException;
-import org.springframework.amqp.core.AmqpAdmin;
-import org.springframework.amqp.core.AnonymousQueue;
-import org.springframework.amqp.core.BindingBuilder;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,9 +78,10 @@ class OutboxRelayTest {
 
         assertThat(published).isEqualTo(1);
         Message received = receive();
-        assertThat(received.getMessageProperties().getMessageId()).isEqualTo(id.toString());
-        assertThat(received.getMessageProperties().getType()).isEqualTo("InstallationCompleted");
-        assertThat(received.getMessageProperties().getReceivedRoutingKey()).isEqualTo("InstallationCompleted");
+        MessageProperties messageProperties = received.getMessageProperties();
+        assertThat(messageProperties.getMessageId()).isEqualTo(id.toString());
+        assertThat(messageProperties.getType()).isEqualTo("InstallationCompleted");
+        assertThat(messageProperties.getReceivedRoutingKey()).isEqualTo("InstallationCompleted");
         assertThat(new String(received.getBody(), StandardCharsets.UTF_8)).contains("0f8fad5b");
         assertThat(publishedAt(id)).isNotNull();
     }
@@ -158,7 +155,7 @@ class OutboxRelayTest {
         return Objects.requireNonNull(message);
     }
 
-    private Instant publishedAt(UUID id) {
+    private @Nullable Instant publishedAt(UUID id) {
         return repository.findById(id).orElseThrow().publishedAt();
     }
 

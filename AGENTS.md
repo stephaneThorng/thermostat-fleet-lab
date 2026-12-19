@@ -90,7 +90,9 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 | Module boundaries ([ADR-0003](docs/adr/0003-spring-modulith-verification.md)) | `ModularityTest` (Spring Modulith `verify()`), in `./mvnw verify` |
 | ARCH-003, brief rule 6 (transaction around the use case) | `ArchitectureTest.useCasesShouldOpenTheTransaction` |
 | ARCH-011 (outbox in the business transaction) | `JpaEventOutboxTest` (refused outside a transaction) |
-| OPER-004 (trace kept across the outbox) | `InstallationControllerTest` (request → outbox), `OutboxRelayTest` (outbox → message) |
+| OPER-004 (trace kept across the outbox) | `InstallationControllerTest` (request → outbox), `OutboxRelayTest` (outbox → message), `InstallationCompletedListenerTest` (message → logs) |
+| PRAC-016 (idempotent consumer), dead letter queue | `InstallationCompletedListenerTest` |
+| The `InstallationCompleted` contract between the two contexts | `InstallationToFleetTest` (end to end) |
 | JAVA-009 (no `now()` without `Clock`) | `ArchitectureTest.timeShouldComeFromAnInjectedClock` |
 | JAVA-008 (constructor injection) | `ArchitectureTest.NO_CLASSES_SHOULD_USE_FIELD_INJECTION` |
 | JAVA-010 | Spotless (`spotless:check` in `verify`) |
@@ -111,8 +113,6 @@ and adapter in `adapter/out/persistence`, tested against MariaDB (Testcontainers
 
 ## Pitfalls
 - `JAVA_HOME` must point to a JDK 25: with a JDK 21, Maven fails with `release version 25 not supported`.
-- `src/test/resources/archunit.properties` sets `archRule.failOnEmptyShould=false` while the Fleet context is empty;
-  set it back to `true` as soon as both contexts have code.
 - Spring Boot 4: `@MockBean` no longer exists (use `@MockitoBean`); Jackson 3 (`tools.jackson`); test starters are per
   module (`spring-boot-starter-webmvc-test`…).
 - Testcontainers 2: renamed artifacts (`testcontainers-mariadb`, `org.testcontainers.mariadb.MariaDBContainer`).

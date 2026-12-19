@@ -13,11 +13,13 @@ English. Code uses the names below and no synonym. Add a term in the same change
 | Client | Person at whose home the thermostat is fitted; Fleet only knows their identifier | `CustomerId` |
 | Numéro de série | Identifier of a thermostat: `VT-` followed by 8 digits | `SerialNumber` |
 | Parc | Bounded context controlling the thermostats in service | `com.lab.fleet` |
-| Appareil | Thermostat in service, controlled by the Fleet context; created on receipt of `InstallationCompleted` | `Device`, `DeviceId`, `DeviceStatus` |
+| Appareil | Thermostat in service, controlled by the Fleet context; created on receipt of `InstallationCompleted`, found by its serial number | `Device`, `DeviceId`, `DeviceStatus`; `Device.activate()`; `GET /devices/{serialNumber}` |
+| Numéro de série déjà dans le parc | Refusal to activate a second device with the same serial number: the message goes to the dead letter queue | `SerialNumberAlreadyInUse` |
 | Consigne | Temperature requested from a device, 7 to 28 °C in 0.5 °C steps | `Temperature` (setpoint) |
 | ConsigneModifiée | Event published when a device setpoint changes | `SetpointChanged` |
 | Commande | Setpoint change request sent to a device | setpoint change of `Device` (name to be set with the Fleet context) |
 | Anti-rebond | Refusal of a command arriving less than 30 s after the previous one on the same device, across all instances | debounce; last command date of `Device` |
-| Actif, hors ligne | Statuses of a device; an offline device refuses commands | `DeviceStatus.ACTIVE`, `OFFLINE` |
+| Actif, hors ligne | Statuses of a device: whether the gateway can reach it; an offline device refuses commands | `DeviceStatus.ONLINE`, `OFFLINE` |
 | Passerelle | System talking to the thermostats; simulated in the lab | `DeviceGatewayPort`, `FakeDeviceGateway` |
 | Outbox | Table where an event is written in the same transaction as the aggregate, before being published | `Outbox`, `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |
+| Message déjà traité | Message whose `messageId` the consumer has already applied: ignored if delivered again | `ProcessedMessages`, table `processed_message` |

@@ -37,13 +37,13 @@ class JpaEventOutbox implements EventOutboxPort {
             case InstallationCompleted completed ->
                 append(
                         completed.installationId().value(),
-                        "InstallationCompleted",
+                        InstallationCompletedPayload.EVENT_TYPE,
                         InstallationCompletedPayload.of(completed),
                         completed.completedAt());
             case InstallationCancelled cancelled ->
                 append(
                         cancelled.installationId().value(),
-                        "InstallationCancelled",
+                        InstallationCancelledPayload.EVENT_TYPE,
                         InstallationCancelledPayload.of(cancelled),
                         cancelled.cancelledAt());
         }

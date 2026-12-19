@@ -26,6 +26,19 @@ spring:
     # The relay marks a message as published only once the broker has confirmed it.
     publisher-confirm-type: simple
     connection-timeout: 5s
+    listener:
+      simple:
+        # The listener reads the traceparent header: its logs carry the traceId of the request that produced the
+        # event. The RabbitTemplate observation stays off, or it would replace that header with the relay's trace.
+        observation-enabled: true
+        # A message that still fails after 3 attempts (1 + 2 retries, 1 s then 2 s apart) is rejected without being
+        # requeued: its queue sends it to the dead letter queue instead of looping.
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 2
+          initial-interval: 1s
+          multiplier: 2
   lifecycle:
     timeout-per-shutdown-phase: 20s
 

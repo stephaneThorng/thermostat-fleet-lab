@@ -30,7 +30,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 @IntegrationTest
 class OutboxRelayTest {
 
-    private static final String PAYLOAD = "{\"installationId\": \"0f8fad5b-d9cb-469f-a165-70867728950e\"}";
+    /** An event no context listens to: the relay is generic, and Fleet's listener must not consume these messages. */
+    private static final String EVENT_TYPE = "SomethingHappened";
+
+    private static final String PAYLOAD = "{\"somethingId\": \"0f8fad5b-d9cb-469f-a165-70867728950e\"}";
 
     @Autowired
     private OutboxRelay relay;
@@ -80,8 +83,8 @@ class OutboxRelayTest {
         Message received = receive();
         MessageProperties messageProperties = received.getMessageProperties();
         assertThat(messageProperties.getMessageId()).isEqualTo(id.toString());
-        assertThat(messageProperties.getType()).isEqualTo("InstallationCompleted");
-        assertThat(messageProperties.getReceivedRoutingKey()).isEqualTo("InstallationCompleted");
+        assertThat(messageProperties.getType()).isEqualTo(EVENT_TYPE);
+        assertThat(messageProperties.getReceivedRoutingKey()).isEqualTo(EVENT_TYPE);
         assertThat(new String(received.getBody(), StandardCharsets.UTF_8)).contains("0f8fad5b");
         assertThat(publishedAt(id)).isNotNull();
     }
@@ -153,7 +156,7 @@ class OutboxRelayTest {
         OutboxMessage message = OutboxMessage.pending(
                 "Installation",
                 UUID.randomUUID(),
-                "InstallationCompleted",
+                EVENT_TYPE,
                 PAYLOAD,
                 Instant.parse("2026-12-22T11:30:00Z"),
                 traceParent);

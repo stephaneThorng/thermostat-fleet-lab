@@ -45,6 +45,9 @@ flowchart LR
 - Relationship: Installation is upstream and Fleet downstream. Their contract is the `InstallationCompleted` event,
   published in an exchange format (published language) that does not contain the domain classes.
 - The Fleet listener translates this message into its own model (minimal anticorruption layer).
+- Each side holds its own copy of the contract, the event type next to its JSON record (`InstallationCompletedPayload`
+  in Installation, `InstallationCompletedMessage` in Fleet): the contexts never import each other.
+  `InstallationToFleetTest` (HTTP completion → relay → device in Fleet) fails if the two copies drift apart.
 
 ## Exchanged events
 
@@ -56,7 +59,8 @@ flowchart LR
 
 Exchange: `lab.events` (topic, durable), declared by the application. Routing key and AMQP `type` = the event type
 (`InstallationCompleted`); `messageId` = the outbox message id; headers `aggregateType`, `aggregateId` and
-`traceparent`; body = the JSON payload. Queues and DLQ belong to their consumers (US3): until a queue is bound, the exchange drops the message.
+`traceparent`; body = the JSON payload. Queues and DLQ belong to their consumers: Fleet declares
+`fleet.installation-completed` and its dead letter queue `fleet.installation-completed.dlq`.
 
 ### Path of an event, without loss or double processing
 
@@ -66,7 +70,8 @@ Exchange: `lab.events` (topic, durable), declared by the application. Routing ke
    they stay pending.
 3. The listener checks in the processed-messages table that it does not know this `messageId` (idempotence), applies
    the use case and records the `messageId` in the same transaction.
-4. An invalid message goes to the dead letter queue after 3 attempts.
+4. A technical failure (database unavailable) is retried, 3 attempts in all, then the message goes to the dead letter
+   queue. A message that can never succeed, malformed or refused by a business rule, goes there at once.
 
 "At least once" delivery on the publishing side, made "exactly once" in effect by the idempotent consumer.
 
@@ -154,10 +159,24 @@ The outbox cuts the trace: the request ends once the message is stored, and the 
 scheduler thread, under another traceId. So `Outbox.append` stores the W3C `traceparent` of the current request in
 the message (`trace_parent` column), and the relay sends it back as the `traceparent` header; the consumer's listener
 reads it and logs under the request's traceId. Two settings keep this working: the `RabbitTemplate` observation stays
-off (it would replace the header with the relay's own trace), and the listener observation is on (US3).
+off (it would replace the header with the relay's own trace), and the listener observation is on.
 Discarded: one relay span per message, child of the stored trace (a span in Zipkin for the publication, not needed for
 the logs). What protects it: `InstallationControllerTest` (a request's traceparent reaches the outbox) and
-`OutboxRelayTest` (the relay sends it).
+`OutboxRelayTest` (the relay sends it), `InstallationCompletedListenerTest` (the listener logs under it).
+
+### Consuming InstallationCompleted: idempotence, retries, dead letter queue
+`InstallationCompletedListener` opens one transaction around two writes: the `messageId` in `processed_message`
+(`INSERT IGNORE`: a message already there is ignored) and the activation of the device. A message is applied once, or
+not at all, even when the relay publishes it twice. The unique keys of `device` (`serial_number`, `installation_id`)
+guard the same rules in the database, should two activations run at the same time (PRAC-008).
+Failures are sorted by whether another attempt could succeed. A technical one (database unavailable) is retried, 3
+attempts 1 s then 2 s apart, then the message goes to the DLQ. A malformed message, or a business refusal
+(`SerialNumberAlreadyInUse`: the same thermostat activated by a second installation), would fail the same way every
+time: the listener throws `AmqpRejectAndDontRequeueException` and `ListenerRetryConfiguration` does not retry it. It
+goes to the DLQ at once, with a WARN for support.
+Discarded: retrying every failure (three identical refusals and three WARN), and acknowledging a refusal without the
+DLQ (the second installation would leave no trace to act on). What protects it: `InstallationCompletedListenerTest`
+(activation, duplicate, malformed message and business refusal to the DLQ, the refusal tried once).
 
 ### Debounce shared between instances
 *To be decided (US4): where the last command date is stored, and how the check survives two instances.*

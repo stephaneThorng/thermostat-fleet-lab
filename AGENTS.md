@@ -54,8 +54,10 @@ Architecture propre au dépôt, imposée par les consignes (ARCH-010) : un monol
 context ([ADR-0001](docs/adr/0001-monolithe-modulaire.md)). Elle s'inspire de
 `docs/conventions/architectures/hexagonal.md` mais suit le nommage des consignes, pas celui de HEXA-004 / HEXA-005.
 - `domain` (`model`, `event`, `port`) : agrégats, value objects, événements et ports sortants. Bibliothèque standard
-  uniquement (ARCH-001). Les agrégats sont riches : la racine porte les règles (`terminer()`, `annuler()`,
-  `changerConsigne()`).
+  uniquement (ARCH-001). Les agrégats sont riches ([ADR-0002](docs/adr/0002-ddd-dans-l-hexagone.md)) : la racine
+  porte les règles (`terminer()`, `annuler()`, `changerConsigne()`), change son état et **rend l'événement** produit ;
+  une règle violée lève une exception métier d'une hiérarchie `sealed` du contexte. Ne pas les réécrire en fonctions
+  pures ni en résultats typés malgré PRAC-013 et CONS-005 (voir `docs/DEVIATIONS.md`).
 - `application` : un cas d'usage par classe (`PlanifierInstallation`, `ChangerConsigne`…), qui orchestre l'agrégat et
   les ports et ouvre la transaction (ARCH-003). Il ne décide rien.
 - `adapter/in` (`rest`, `messaging`, `scheduler`) appelle les cas d'usage ; `adapter/out` (`persistence`, `outbox`,

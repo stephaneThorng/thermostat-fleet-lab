@@ -9,6 +9,8 @@ you change. Remove a line when its gap is fixed.
 |---|---|
 | HEXA-001 to HEXA-006 | Not applicable: the repository declares its own architecture in `AGENTS.md` (ARCH-010), imposed by the brief, with ports in `domain/port` and use cases named after the action (`PlanifierInstallation`). |
 | ARCH-008 | Paths without version (`/installations`, `/devices`): imposed by the brief, internal lab API. Problem Details still apply. |
+| PRAC-002 | Aggregate roots (`Installation`, `Device`) are mutable classes with identity, without setters ([ADR-0002](adr/0002-ddd-dans-l-hexagone.md)). Value objects, events, commands and DTOs stay immutable records. |
+| PRAC-013, CONS-005 | A violated business rule throws a domain exception from a `sealed` hierarchy per context, mapped in one `@RestControllerAdvice` per context with an exhaustive `switch` ([ADR-0002](adr/0002-ddd-dans-l-hexagone.md)). Aggregate methods return the event they produce. |
 | CONS-013 | French for business terms imposed by the brief (`InstallationTerminee`, `ConsigneModifiee`, `terminer()`), English elsewhere (`Device`, `Temperature`). See `docs/GLOSSARY.md`. |
 
 ## To fix first

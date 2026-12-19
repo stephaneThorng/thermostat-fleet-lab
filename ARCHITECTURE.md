@@ -97,6 +97,12 @@ com.lab
 
 À écrire au fil du projet : la décision, les options écartées, la raison en une phrase.
 
+### Agrégat : comment il refuse et comment il publie
+L'agrégat porte la règle, change son état et **rend l'événement** qu'il produit ; une règle violée lève une exception
+métier d'une hiérarchie `sealed`, traduite en HTTP par un `switch` exhaustif (409, 429). Écartés : le résultat typé
+(un type par méthode) et la collecte interne des événements (état caché, inutile pour un événement par commande).
+Voir [ADR-0002](docs/adr/0002-ddd-dans-l-hexagone.md).
+
 ### Transaction : annotation sur le cas d'usage ou décorateur d'infrastructure ?
 *À trancher (US1).*
 

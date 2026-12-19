@@ -33,7 +33,7 @@ lab:
   outbox:
     relay:
       enabled: true
-      fixed-delay: PT2S
+      fixed-delay: 2s
       batch-size: 100
       confirm-timeout: 5s
 

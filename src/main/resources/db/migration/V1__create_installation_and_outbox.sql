@@ -1,4 +1,4 @@
--- Contexte Installation : l'agrégat Installation (ADR-0002) et l'outbox partagée, écrits dans la même transaction.
+-- Installation context: the Installation aggregate (ADR-0002) and the shared outbox, written in the same transaction.
 CREATE TABLE installation (
     id            UUID         NOT NULL PRIMARY KEY,
     customer_id   UUID         NOT NULL,
@@ -11,7 +11,7 @@ CREATE TABLE installation (
     version       BIGINT       NOT NULL
 );
 
--- Un message par événement, en attente tant que published_at est vide ; le relais (US2) les publie vers RabbitMQ.
+-- One message per event, pending while published_at is empty; the relay (US2) publishes them to RabbitMQ.
 CREATE TABLE outbox_message (
     id             UUID         NOT NULL PRIMARY KEY,
     aggregate_type VARCHAR(64)  NOT NULL,

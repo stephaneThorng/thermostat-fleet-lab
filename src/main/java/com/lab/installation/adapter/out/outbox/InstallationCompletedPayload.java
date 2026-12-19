@@ -4,7 +4,7 @@ import com.lab.installation.domain.event.InstallationCompleted;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Contrat JSON de « InstallationTerminée », lu par le Parc : ne change qu'en restant compatible. */
+/** JSON contract of InstallationCompleted, read by the Fleet context: it only changes in a compatible way. */
 record InstallationCompletedPayload(UUID installationId, UUID customerId, String serialNumber, Instant completedAt) {
 
     static InstallationCompletedPayload of(InstallationCompleted event) {

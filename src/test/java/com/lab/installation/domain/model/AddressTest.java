@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class AddressTest {
 
-    private static final String STREET = "12 street des Lilas";
+    private static final String STREET = "12 rue des Lilas";
     private static final String POSTAL_CODE = "75011";
     private static final String CITY = "Paris";
 

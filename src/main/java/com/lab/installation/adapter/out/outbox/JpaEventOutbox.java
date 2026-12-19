@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Écrit chaque événement du contexte dans la table outbox. Le JSON est un contrat publié : il vient d'un record dédié,
- * jamais de l'événement du domaine tel quel (ARCH-004), et le type est un nom stable, pas un nom de classe.
+ * Writes each event of the context into the outbox table. The JSON is a published contract: it comes from a dedicated
+ * record, never from the domain event as is (ARCH-004), and the type is a stable name, not a class name.
  */
 @Component
 class JpaEventOutbox implements EventOutboxPort {
@@ -30,7 +30,7 @@ class JpaEventOutbox implements EventOutboxPort {
         this.jsonMapper = jsonMapper;
     }
 
-    /** MANDATORY : sans la transaction du cas d'usage, l'agrégat et son événement pourraient diverger. */
+    /** MANDATORY: without the use case transaction, the aggregate and its event could diverge. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void append(InstallationEvent event) {

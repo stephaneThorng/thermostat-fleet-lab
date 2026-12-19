@@ -4,7 +4,7 @@ import com.lab.installation.domain.event.InstallationCancelled;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Contrat JSON de « InstallationAnnulée » ; aucun consommateur pour l'instant. */
+/** JSON contract of InstallationCancelled; no consumer yet. */
 record InstallationCancelledPayload(UUID installationId, UUID customerId, String serialNumber, Instant cancelledAt) {
 
     static InstallationCancelledPayload of(InstallationCancelled event) {

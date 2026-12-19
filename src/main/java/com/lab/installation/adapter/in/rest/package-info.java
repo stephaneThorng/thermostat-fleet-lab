@@ -1,4 +1,4 @@
-/** Adaptateur entrant HTTP du contexte Installation. */
+/** Inbound HTTP adapter of the Installation context. */
 @NullMarked
 package com.lab.installation.adapter.in.rest;
 

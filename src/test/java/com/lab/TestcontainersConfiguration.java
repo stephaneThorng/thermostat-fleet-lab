@@ -7,7 +7,7 @@ import org.testcontainers.mariadb.MariaDBContainer;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** MariaDB et RabbitMQ réels pour les tests d'intégration, aux mêmes versions que le Compose. */
+/** Real MariaDB and RabbitMQ for integration tests, at the same versions as the Compose file. */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 

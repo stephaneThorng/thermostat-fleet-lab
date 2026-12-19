@@ -1,4 +1,4 @@
-/** Cas d'usage du contexte Installation : orchestrent l'agrégat et les ports, ne décident rien. */
+/** Use cases of the Installation context: they orchestrate the aggregate and the ports, and decide nothing. */
 @NullMarked
 package com.lab.installation.application;
 

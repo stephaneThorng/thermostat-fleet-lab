@@ -21,7 +21,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** L'adaptateur contre une vraie MariaDB : traduction aller-retour, mise à jour du statut, verrouillage optimiste. */
+/** The adapter against a real MariaDB: round-trip translation, status update, optimistic locking. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class JpaInstallationRepositoryTest {

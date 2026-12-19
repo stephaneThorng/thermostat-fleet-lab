@@ -18,7 +18,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/** Ligne de la table installation : la traduction JPA de l'agrégat, qui ne quitte jamais cet adaptateur. */
+/** Row of the installation table: the JPA translation of the aggregate, which never leaves this adapter. */
 @Entity
 @Table(name = "installation")
 class InstallationJpaEntity {
@@ -37,11 +37,11 @@ class InstallationJpaEntity {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     private InstallationStatus status;
 
-    /** Verrouillage optimiste : deux transactions qui modifient la même installation, la seconde échoue (409). */
+    /** Optimistic locking: of two transactions changing the same installation, the second fails (409). */
     @Version
     private @Nullable Long version;
 
-    /** Réservé à JPA. */
+    /** For JPA only. */
     protected InstallationJpaEntity() {}
 
     private InstallationJpaEntity(Installation installation) {
@@ -59,7 +59,7 @@ class InstallationJpaEntity {
         return new InstallationJpaEntity(installation);
     }
 
-    /** Seul le statut change au cours de la vie d'une installation. */
+    /** Only the status changes during the life of an installation. */
     InstallationJpaEntity update(Installation installation) {
         this.status = installation.status();
         return this;

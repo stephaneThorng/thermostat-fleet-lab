@@ -1,4 +1,4 @@
-# Fins de ligne LF partout, quel que soit l'OS ou l'IDE (Spotless les vérifie aussi).
+# LF line endings everywhere, whatever the OS or IDE (Spotless checks them too).
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.jar binary

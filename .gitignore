@@ -3,7 +3,7 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-### Secrets : jamais commités (voir .env.example) ###
+### Secrets: never committed (see .env.example) ###
 .env
 
 ### IDE ###

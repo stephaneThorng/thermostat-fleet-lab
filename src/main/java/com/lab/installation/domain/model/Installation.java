@@ -4,7 +4,7 @@ import com.lab.installation.domain.event.InstallationCancelled;
 import com.lab.installation.domain.event.InstallationCompleted;
 import java.time.Instant;
 
-/** Racine d'agrégat : porte les règles de transition de statut (ADR-0002). */
+/** Aggregate root: holds the status transition rules (ADR-0002). */
 public final class Installation {
 
     private final InstallationId id;
@@ -34,7 +34,7 @@ public final class Installation {
         return new Installation(id, customerId, address, serialNumber, scheduledAt, InstallationStatus.SCHEDULED);
     }
 
-    /** Recharge une installation existante, dans le statut où elle a été enregistrée (adaptateur de persistance). */
+    /** Reloads an existing installation, in the status it was saved with (persistence adapter). */
     public static Installation restore(
             InstallationId id,
             CustomerId customerId,

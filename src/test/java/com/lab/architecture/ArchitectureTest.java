@@ -25,8 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Les règles de la section « Règles à respecter » des consignes : le build casse si l'une d'elles est enfreinte
- * (ARCH-006).
+ * The architecture rules of the brief: the build fails if one of them is broken (ARCH-006).
  */
 @AnalyzeClasses(packages = "com.lab", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -35,7 +34,7 @@ class ArchitectureTest {
     private static final String APPLICATION = "com.lab.*.application..";
     private static final String ADAPTER = "com.lab.*.adapter..";
 
-    // Règle 1 : adapter -> application -> domain, jamais l'inverse.
+    // Rule 1: adapter -> application -> domain, never the other way.
     @ArchTest
     static final ArchRule dependenciesShouldPointTowardsTheDomain = layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
@@ -53,7 +52,7 @@ class ArchitectureTest {
             .whereLayer("Domain")
             .mayOnlyBeAccessedByLayers("Application", "Adapter");
 
-    // Règle 2 : domaine pur, aucun framework ni I/O (ARCH-001).
+    // Rule 2: pure domain, no framework and no I/O (ARCH-001).
     @ArchTest
     static final ArchRule domainShouldDependOnNoFramework = noClasses()
             .that()
@@ -70,21 +69,21 @@ class ArchitectureTest {
                     "tools.jackson..",
                     "com.rabbitmq..",
                     "org.slf4j..")
-            .because("le domaine ne dépend que de la bibliothèque standard (ARCH-001)");
+            .because("the domain depends on the standard library only (ARCH-001)");
 
-    // Règle 3 : contextes étanches ; shared ne contient que de la technique.
+    // Rule 3: sealed-off contexts; shared holds technical code only.
     @ArchTest
-    static final ArchRule installationShouldNotKnowParc = noClasses()
+    static final ArchRule installationShouldNotKnowFleet = noClasses()
             .that()
             .resideInAPackage("com.lab.installation..")
             .should()
             .dependOnClassesThat()
-            .resideInAPackage("com.lab.parc..");
+            .resideInAPackage("com.lab.fleet..");
 
     @ArchTest
-    static final ArchRule parcShouldNotKnowInstallation = noClasses()
+    static final ArchRule fleetShouldNotKnowInstallation = noClasses()
             .that()
-            .resideInAPackage("com.lab.parc..")
+            .resideInAPackage("com.lab.fleet..")
             .should()
             .dependOnClassesThat()
             .resideInAPackage("com.lab.installation..");
@@ -95,9 +94,9 @@ class ArchitectureTest {
             .resideInAPackage("com.lab.shared..")
             .should()
             .dependOnClassesThat()
-            .resideInAnyPackage("com.lab.installation..", "com.lab.parc..");
+            .resideInAnyPackage("com.lab.installation..", "com.lab.fleet..");
 
-    // Les adaptateurs entrants passent par les cas d'usage, jamais par les ports ou les adaptateurs sortants.
+    // Inbound adapters go through use cases, never through ports or outbound adapters.
     @ArchTest
     static final ArchRule inboundAdaptersShouldNotReachPortsOrOutboundAdapters = noClasses()
             .that()
@@ -114,7 +113,7 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAnyPackage("com.lab.*.adapter.in..", APPLICATION);
 
-    // Règle 5 : les événements sont des records (ou la sealed interface qui les regroupe).
+    // Rule 5: events are records (or the sealed interface grouping them).
     @ArchTest
     static final ArchRule eventsShouldBeRecordsOrSealedInterfaces = classes()
             .that()
@@ -123,7 +122,7 @@ class ArchitectureTest {
             .doNotHaveSimpleName("package-info")
             .should(beARecordOrASealedInterface());
 
-    // Un cas d'usage est une classe concrète <Action>UseCase de la couche application, sans interface (DEVIATIONS.md).
+    // A use case is a concrete <Action>UseCase class of the application layer, without interface (DEVIATIONS.md).
     @ArchTest
     static final ArchRule springServicesShouldBeUseCasesInApplication = classes()
             .that()
@@ -144,7 +143,7 @@ class ArchitectureTest {
             .andShould()
             .resideInAPackage(APPLICATION);
 
-    // ADR-0002 : l'agrégat et son événement sont enregistrés dans la même transaction, ouverte par le cas d'usage.
+    // ADR-0002: the aggregate and its event are saved in the same transaction, opened by the use case.
     @ArchTest
     static final ArchRule useCasesShouldOpenTheTransaction = methods()
             .that()
@@ -155,7 +154,7 @@ class ArchitectureTest {
             .should()
             .beAnnotatedWith(Transactional.class);
 
-    // JAVA-009 : l'heure vient d'un Clock injecté.
+    // JAVA-009: time comes from an injected Clock.
     @ArchTest
     static final ArchRule timeShouldComeFromAnInjectedClock = noClasses()
             .should()
@@ -170,7 +169,7 @@ class ArchitectureTest {
             .callMethod(OffsetDateTime.class, "now")
             .orShould()
             .callMethod(ZonedDateTime.class, "now")
-            .because("now() sans Clock rend le code non testable (JAVA-009)");
+            .because("now() without a Clock makes the code untestable (JAVA-009)");
 
     // JAVA-008 : injection par constructeur.
     @ArchTest
@@ -186,7 +185,7 @@ class ArchitectureTest {
                 Class<?> type = javaClass.reflect();
                 boolean isAllowed = type.isRecord() || (type.isInterface() && type.isSealed());
                 events.add(new SimpleConditionEvent(
-                        javaClass, isAllowed, javaClass.getName() + " n'est ni un record ni une sealed interface"));
+                        javaClass, isAllowed, javaClass.getName() + " is neither a record nor a sealed interface"));
             }
         };
     }

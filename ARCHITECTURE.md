@@ -1,136 +1,144 @@
-# Architecture — parc de thermostats
+# Architecture — thermostat fleet
 
-Support d'entretien : contextes, context map, événements échangés et choix faits. Les sections « Choix faits » sont à
-écrire au fil du projet, avec ce qui a réellement été décidé et pourquoi.
+Interview support: contexts, context map, exchanged events and decisions made. The "Decisions" sections are written
+as the project goes, with what was actually decided and why.
 
-## Vue d'ensemble
+## Overview
 
-Une seule application Spring Boot 4 / Java 25 : un monolithe modulaire, avec un hexagone par bounded context. Les
-deux contextes communiquent uniquement par événements (outbox, puis RabbitMQ), pour qu'on puisse sortir l'un d'eux
-en service plus tard sans réécrire son domaine. Voir [ADR-0001](docs/adr/0001-monolithe-modulaire.md).
+A single Spring Boot 4 / Java 25 application: a modular monolith, with one hexagon per bounded context. The two
+contexts communicate only through events (outbox, then RabbitMQ), so that either can later be extracted into a
+service without rewriting its domain. See [ADR-0001](docs/adr/0001-modular-monolith.md).
 
-Exploitation : deux instances derrière HAProxy, MariaDB, RabbitMQ, ELK, Prometheus et Grafana.
+Operations: two instances behind HAProxy, MariaDB, RabbitMQ, ELK, Prometheus and Grafana.
 
 ## Bounded contexts
 
-| | Installation | Parc |
+| | Installation | Fleet |
 |---|---|---|
-| Rôle | Un technicien planifie puis termine la pose d'un thermostat chez un client | Piloter les thermostats en service |
-| Agrégat racine | `Installation` | `Device` |
-| Value objects | `InstallationId`, `CustomerId`, `SerialNumber` (`VT-` + 8 chiffres), `Address` | `DeviceId`, `Temperature` (7 à 28 °C, pas de 0,5, `BigDecimal`) |
-| Cycle de vie | SCHEDULED → COMPLETED, ou SCHEDULED → CANCELLED | ACTIF ↔ HORS_LIGNE |
-| Invariants | On ne termine pas une installation annulée ; on n'annule pas une installation terminée | Consigne dans la plage ; une commande au plus toutes les 30 s par appareil, sur toutes les instances ; un appareil HORS_LIGNE refuse les commandes |
-| Publie | `InstallationCompleted` | `ConsigneModifiee` |
-| Consomme | — | `InstallationCompleted` (crée le `Device`) |
+| Role | A technician schedules, then completes, the fitting of a thermostat at a customer's | Control the thermostats in service |
+| Aggregate root | `Installation` | `Device` |
+| Value objects | `InstallationId`, `CustomerId`, `SerialNumber` (`VT-` + 8 digits), `Address` | `DeviceId`, `Temperature` (7 to 28 °C, 0.5 steps, `BigDecimal`) |
+| Life cycle | SCHEDULED → COMPLETED, or SCHEDULED → CANCELLED | ACTIVE ↔ OFFLINE |
+| Invariants | A cancelled installation cannot be completed; a completed installation cannot be cancelled | Setpoint within range; at most one command every 30 s per device, across all instances; an OFFLINE device refuses commands |
+| Publishes | `InstallationCompleted`, `InstallationCancelled` | `SetpointChanged` |
+| Consumes | — | `InstallationCompleted` (creates the `Device`) |
 
-Le Parc a son propre modèle : il ne réutilise aucune classe d'Installation et ne connaît d'elle que le `customerId`
-et le numéro de série (référence par identifiant).
+Fleet has its own model: it reuses no Installation class and only knows the `customerId` and the serial number
+(reference by identifier).
 
 ## Context map
 
 ```mermaid
 flowchart LR
-    subgraph Installation["Installation (amont)"]
+    subgraph Installation["Installation (upstream)"]
         I[Installation] --> OI[(outbox)]
     end
-    subgraph Parc["Parc (aval)"]
+    subgraph Fleet["Fleet (downstream)"]
         L[InstallationCompletedListener] --> D[Device]
         D --> OP[(outbox)]
     end
-    OI -- relais --> X{{"RabbitMQ<br/>exchange lab.events"}}
+    OI -- relay --> X{{"RabbitMQ<br/>exchange lab.events"}}
     X -- InstallationCompleted --> L
-    OP -- relais --> X
+    OP -- relay --> X
 ```
 
-- Relation : Installation est en amont et Parc en aval. Le contrat entre eux est l'événement `InstallationCompleted`,
-  publié dans un format d'échange (published language) qui ne contient pas les classes du domaine.
-- Le listener du Parc traduit ce message dans son propre modèle (couche anticorruption minimale).
+- Relationship: Installation is upstream and Fleet downstream. Their contract is the `InstallationCompleted` event,
+  published in an exchange format (published language) that does not contain the domain classes.
+- The Fleet listener translates this message into its own model (minimal anticorruption layer).
 
-## Événements échangés
+## Exchanged events
 
-| Événement | Émetteur | Contenu | Consommateurs |
+| Event | Emitter | Content | Consumers |
 |---|---|---|---|
-| `InstallationCompleted` | Installation | `installationId`, `customerId`, `serialNumber`, `completedAt` ; le `messageId` est dans l'enveloppe, généré par l'outbox | Parc (création du `Device`) |
-| `InstallationCancelled` | Installation | `installationId`, `customerId`, `serialNumber`, `cancelledAt` | Aucun pour l'instant |
-| `ConsigneModifiee` | Parc | `deviceId`, ancienne et nouvelle consigne | Vue de lecture `device_summary` (US6) |
+| `InstallationCompleted` | Installation | `installationId`, `customerId`, `serialNumber`, `completedAt`; the `messageId` is in the envelope, generated by the outbox | Fleet (creates the `Device`) |
+| `InstallationCancelled` | Installation | `installationId`, `customerId`, `serialNumber`, `cancelledAt` | None yet |
+| `SetpointChanged` | Fleet | `deviceId`, old and new setpoint | Read model `device_summary` (US6) |
 
-Exchange : `lab.events`. Queues, routing keys et DLQ : à compléter quand l'application les déclare (US2, US3).
+Exchange: `lab.events`. Queues, routing keys and DLQ: to be filled in when the application declares them (US2, US3).
 
-### Trajet d'un événement, sans perte ni double traitement
+### Path of an event, without loss or double processing
 
-1. Le cas d'usage écrit l'agrégat et le message outbox **dans la même transaction**.
-2. Le relais lit les messages en attente (`FOR UPDATE SKIP LOCKED`, pour que deux instances ne prennent pas le même),
-   les publie vers RabbitMQ avec `messageId` = identifiant de l'événement, puis les marque publiés. Si RabbitMQ est
-   arrêté, ils restent en attente.
-3. Le listener vérifie dans la table des messages déjà traités qu'il ne connaît pas ce `messageId` (idempotence),
-   applique le cas d'usage et enregistre le `messageId` dans la même transaction.
-4. Un message invalide part en dead letter queue après 3 tentatives.
+1. The use case writes the aggregate and the outbox message **in the same transaction**.
+2. The relay reads pending messages (`FOR UPDATE SKIP LOCKED`, so that two instances do not take the same one),
+   publishes them to RabbitMQ with `messageId` = event identifier, then marks them as published. If RabbitMQ is down,
+   they stay pending.
+3. The listener checks in the processed-messages table that it does not know this `messageId` (idempotence), applies
+   the use case and records the `messageId` in the same transaction.
+4. An invalid message goes to the dead letter queue after 3 attempts.
 
-Livraison « au moins une fois » côté publication, rendue « une seule fois » en effet par l'idempotence du consommateur.
+"At least once" delivery on the publishing side, made "exactly once" in effect by the idempotent consumer.
 
-## Structure des packages
+## Package structure
 
 ```
 com.lab
-├── installation | parc        un bounded context = un hexagone
-│   ├── domain                 model, event, port : aucun import Spring, JPA, Jackson, RabbitMQ
-│   ├── application            cas d'usage : orchestrent, ne décident rien
+├── installation | fleet       one bounded context = one hexagon
+│   ├── domain                 model, event, port: no Spring, JPA, Jackson or RabbitMQ import
+│   ├── application            use cases: orchestrate, decide nothing
 │   └── adapter
 │       ├── in                 rest, messaging, scheduler
 │       └── out                persistence, outbox, gateway
 └── shared
-    └── outbox                 technique uniquement : OutboxMessage, OutboxRelay
+    └── outbox                 technical only: OutboxMessage, OutboxRelay
 ```
 
-## Règles et leur vérification
+## Rules and how they are checked
 
-| Règle | Vérifiée par |
+| Rule | Checked by |
 |---|---|
-| Dépendances `adapter` → `application` → `domain` | `ArchitectureTest.dependenciesShouldPointTowardsTheDomain` |
-| Domaine pur | `ArchitectureTest.domainShouldDependOnNoFramework` |
-| Contextes étanches, `shared` sans métier | `installationShouldNotKnowParc`, `parcShouldNotKnowInstallation`, `sharedShouldNotKnowAnyContext` |
-| Adaptateurs entrants via les cas d'usage | `inboundAdaptersShouldNotReachPortsOrOutboundAdapters` |
-| Événements en records / sealed interface | `eventsShouldBeRecordsOrSealedInterfaces` |
-| `Clock` injecté | `timeShouldComeFromAnInjectedClock` |
-| Frontières des modules (`installation`, `parc` → `shared :: outbox` seulement) | `ModularityTest` (Spring Modulith) |
-| Agrégats riches, records pour les value objects | Revue |
+| Dependencies `adapter` → `application` → `domain` | `ArchitectureTest.dependenciesShouldPointTowardsTheDomain` |
+| Pure domain | `ArchitectureTest.domainShouldDependOnNoFramework` |
+| Isolated contexts, `shared` without business logic | `installationShouldNotKnowFleet`, `fleetShouldNotKnowInstallation`, `sharedShouldNotKnowAnyContext` |
+| Inbound adapters go through use cases | `inboundAdaptersShouldNotReachPortsOrOutboundAdapters` |
+| Events as records / sealed interface | `eventsShouldBeRecordsOrSealedInterfaces` |
+| A use case opens the transaction | `useCasesShouldOpenTheTransaction` |
+| Injected `Clock` | `timeShouldComeFromAnInjectedClock` |
+| Module boundaries (`installation`, `fleet` → `shared :: outbox` only) | `ModularityTest` (Spring Modulith) |
+| Rich aggregates, records for value objects | Review |
 
-Diagrammes des modules (C4, PlantUML) : générés par `ModularityTest` dans `target/spring-modulith-docs`.
+Module diagrams (C4, PlantUML): generated by `ModularityTest` in `target/spring-modulith-docs`.
 
-## Choix faits
+## Decisions
 
-À écrire au fil du projet : la décision, les options écartées, la raison en une phrase.
+Written as the project goes: the decision, the options discarded, the reason in one sentence.
 
-### Agrégat : comment il refuse et comment il publie
-L'agrégat porte la règle, change son état et **rend l'événement** qu'il produit ; une règle violée lève une exception
-métier d'une hiérarchie `sealed`, traduite en HTTP par un `switch` exhaustif (409, 429). Écartés : le résultat typé
-(un type par méthode) et la collecte interne des événements (état caché, inutile pour un événement par commande).
-Voir [ADR-0002](docs/adr/0002-ddd-dans-l-hexagone.md).
+### Aggregate: how it refuses and how it publishes
+The aggregate holds the rule, changes its state and **returns the event** it produces; a violated rule throws a
+business exception from a `sealed` hierarchy, translated to HTTP by an exhaustive `switch` (409, 429). Discarded: the
+typed result (one type per method) and internal event collection (hidden state, useless for one event per command).
+See [ADR-0002](docs/adr/0002-ddd-in-the-hexagon.md).
 
-### Spring Modulith : vérifier les modules, pas publier les événements
-Spring Modulith vérifie les frontières des modules et génère leurs diagrammes. Son registre d'événements (une outbox
-clé en main) est volontairement écarté : l'outbox est écrite à la main pour en maîtriser chaque garantie. À évaluer
-en dernière étape. Voir [ADR-0003](docs/adr/0003-spring-modulith-verification.md).
+### Spring Modulith: verify modules, do not publish events
+Spring Modulith checks module boundaries and generates their diagrams. Its event registry (a ready-made outbox) is
+deliberately left out: the outbox is hand-written to master each of its guarantees. To be evaluated as a last step.
+See [ADR-0003](docs/adr/0003-spring-modulith-verification.md).
 
-### Transaction : annotation sur le cas d'usage ou décorateur d'infrastructure ?
-`@Transactional` sur la méthode `handle` du cas d'usage. La transaction se lit là où l'orchestration a lieu (charger,
-appeler l'agrégat, enregistrer, écrire l'outbox), et la couche application dépend déjà de Spring (`@Service`). Le
-décorateur d'infrastructure garderait l'application sans Spring, mais au prix d'une classe de plus par cas d'usage ou
-d'un port de transaction, sans gain pour un monolithe qui ne changera pas de framework ; le domaine, lui, reste pur.
-Ce qui protège ce choix :
-- `ArchitectureTest.useCasesShouldOpenTheTransaction` : une méthode publique de cas d'usage sans `@Transactional`
-  casse le build ;
-- `JpaEventOutbox.append` est en `Propagation.MANDATORY` : écrire un événement hors de la transaction de l'agrégat
-  lève une exception au lieu de l'écrire seul ;
-- verrouillage optimiste (`@Version`) en READ COMMITTED : une modification concurrente de la même installation est
-  refusée (409) au lieu d'être écrasée. En REPEATABLE READ, MariaDB 11.8 détecte le conflit lui-même (erreur 1020)
-  et Spring le traduit en erreur technique (500).
+### Transaction: annotation on the use case or infrastructure decorator?
+`@Transactional` on the use case `handle` method. The transaction is read where the orchestration happens (load, call
+the aggregate, save, append to the outbox), and the application layer already depends on Spring (`@Service`). The
+infrastructure decorator would keep the application free of Spring, at the cost of one more class per use case or of a
+transaction port, with no gain for a monolith that will not change framework; the domain itself stays pure.
+What protects this choice:
+- `ArchitectureTest.useCasesShouldOpenTheTransaction`: a public use case method without `@Transactional` fails the
+  build;
+- `JpaEventOutbox.append` uses `Propagation.MANDATORY`: appending an event outside the aggregate transaction throws
+  instead of writing it alone;
+- optimistic locking (`@Version`) in READ COMMITTED: a concurrent change to the same installation is refused (409)
+  instead of being overwritten. In REPEATABLE READ, MariaDB 11.8 detects the conflict itself (error 1020) and Spring
+  turns it into a technical error (500).
 
-### Anti-rebond partagé entre instances
-*À trancher (US4) : où est stockée la date de dernière commande, et comment la vérification résiste à deux instances.*
+### Outbox table rather than publishing directly
+Publishing to RabbitMQ (or through an in-memory Spring event) from the use case is a dual write: the database commit
+and the send are not atomic, so an event can be lost (commit, then broker down or crash) or sent for a change that is
+rolled back. The outbox table sits **in the same database** as the aggregate: the atomicity comes from the local
+transaction, and the relay retries until RabbitMQ accepts the message. A separate database would bring the dual write
+back (or require XA).
 
-### Concurrence sur un même appareil
-*À trancher (US4) : verrouillage optimiste `@Version`, et ce que reçoit le client perdant.*
+### Debounce shared between instances
+*To be decided (US4): where the last command date is stored, and how the check survives two instances.*
 
-### Tâche planifiée sur deux instances
-*À trancher (US5) : ShedLock, durée du verrou.*
+### Concurrency on the same device
+*To be decided (US4): optimistic locking with `@Version`, and what the losing client receives.*
+
+### Scheduled task on two instances
+*To be decided (US5): ShedLock, lock duration.*

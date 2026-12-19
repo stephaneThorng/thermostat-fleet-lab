@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.modulith.docs.Documenter;
 
-/** Frontières des modules vérifiées par Spring Modulith (ADR-0003), en plus des règles d'ArchitectureTest. */
+/** Module boundaries checked by Spring Modulith (ADR-0003), on top of the ArchitectureTest rules. */
 class ModularityTest {
 
     private static final ApplicationModules MODULES = ApplicationModules.of(LabApplication.class);
@@ -15,7 +15,7 @@ class ModularityTest {
         MODULES.verify();
     }
 
-    /** Diagrammes C4 et PlantUML des modules, écrits dans target/spring-modulith-docs. */
+    /** C4 and PlantUML diagrams of the modules, written to target/spring-modulith-docs. */
     @Test
     void shouldWriteModuleDocumentation() {
         new Documenter(MODULES).writeDocumentation();

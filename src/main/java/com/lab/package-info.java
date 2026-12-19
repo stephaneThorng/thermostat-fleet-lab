@@ -1,4 +1,4 @@
-/** Racine de l'application : démarrage et composition. */
+/** Application root: startup and composition. */
 @NullMarked
 package com.lab;
 

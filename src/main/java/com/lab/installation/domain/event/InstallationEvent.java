@@ -1,4 +1,4 @@
 package com.lab.installation.domain.event;
 
-/** Événements publiés par le contexte Installation. */
+/** Events published by the Installation context. */
 public sealed interface InstallationEvent permits InstallationCancelled, InstallationCompleted {}

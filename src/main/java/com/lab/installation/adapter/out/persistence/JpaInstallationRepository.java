@@ -6,7 +6,7 @@ import com.lab.installation.domain.port.InstallationRepositoryPort;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
-/** Implémente le port du domaine avec Spring Data JPA, en traduisant l'agrégat vers son entité et inversement. */
+/** Implements the domain port with Spring Data JPA, translating the aggregate to its entity and back. */
 @Component
 class JpaInstallationRepository implements InstallationRepositoryPort {
 
@@ -17,8 +17,8 @@ class JpaInstallationRepository implements InstallationRepositoryPort {
     }
 
     /**
-     * Dans la transaction du cas d'usage, l'entité est celle chargée par findById : sa version est vérifiée à
-     * l'écriture, et une modification concurrente échoue au lieu d'être écrasée.
+     * In the use case transaction, the entity is the one loaded by findById: its version is checked on write, and a
+     * concurrent change fails instead of being overwritten.
      */
     @Override
     public void save(Installation installation) {

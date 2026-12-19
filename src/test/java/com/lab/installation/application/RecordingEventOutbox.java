@@ -5,7 +5,7 @@ import com.lab.installation.domain.port.EventOutboxPort;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Fake de l'outbox : garde les événements reçus, dans l'ordre. */
+/** Outbox fake: keeps the events received, in order. */
 final class RecordingEventOutbox implements EventOutboxPort {
 
     private final List<InstallationEvent> events = new ArrayList<>();

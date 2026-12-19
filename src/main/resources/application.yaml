@@ -1,5 +1,5 @@
-# Les accès à la base et à RabbitMQ viennent de l'environnement (SPRING_DATASOURCE_URL, SPRING_RABBITMQ_HOST...) :
-# voir .env.example. Aucun secret dans ce fichier.
+# Database and RabbitMQ access come from the environment (SPRING_DATASOURCE_URL, SPRING_RABBITMQ_HOST...):
+# see .env.example. No secret in this file.
 spring:
   application:
     name: lab
@@ -8,8 +8,8 @@ spring:
       enabled: true
   datasource:
     hikari:
-      # MariaDB 11.8 en REPEATABLE READ lève l'erreur 1020 sur une écriture concurrente, que Spring ne traduit pas
-      # (500). En READ COMMITTED, c'est le @Version de Hibernate qui détecte le conflit : 409 propre.
+      # In REPEATABLE READ, MariaDB 11.8 raises error 1020 on a concurrent write, which Spring does not translate
+      # (500). In READ COMMITTED, Hibernate's @Version detects the conflict: a clean 409.
       transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     open-in-view: false

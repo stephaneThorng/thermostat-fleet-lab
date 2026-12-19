@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * La seule traduction des erreurs du contexte Installation en Problem Details (ADR-0002). Le switch sur la hiérarchie
- * sealed n'a pas de default : une nouvelle règle métier ne compile pas tant qu'elle n'a pas son statut HTTP.
+ * The single translation of the Installation context errors into Problem Details (ADR-0002). The switch over the sealed
+ * hierarchy has no default: a new business rule does not compile until it has its HTTP status.
  */
 @RestControllerAdvice(assignableTypes = InstallationController.class)
 class InstallationErrorHandler {
@@ -38,16 +38,20 @@ class InstallationErrorHandler {
 
     @ExceptionHandler
     ProblemDetail onNotFound(InstallationNotFound notFound) {
+        log.atInfo()
+                .addKeyValue("installation.id", notFound.installationId().value())
+                .addKeyValue("reason", "installation-not-found")
+                .log("Installation not found");
         return problem(HttpStatus.NOT_FOUND, "installation-not-found", notFound.getMessage());
     }
 
-    /** Une valeur refusée par un value object, ou un champ manquant, lors du parsing de la requête. */
+    /** A value refused by a value object, or a missing field, while parsing the request. */
     @ExceptionHandler
     ProblemDetail onInvalidRequest(IllegalArgumentException invalid) {
         return problem(HttpStatus.BAD_REQUEST, "invalid-request", invalid.getMessage());
     }
 
-    /** Deux modifications simultanées de la même installation : la seconde est refusée plutôt qu'écrasée. */
+    /** Two simultaneous changes to the same installation: the second is refused rather than overwriting the first. */
     @ExceptionHandler
     ProblemDetail onConcurrentUpdate(OptimisticLockingFailureException conflict) {
         log.atWarn().addKeyValue("reason", "concurrent-update").log("Installation updated concurrently");

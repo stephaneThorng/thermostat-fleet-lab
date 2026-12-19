@@ -1,4 +1,4 @@
-/** Agrégat Installation et ses value objects. Domaine pur : aucun import Spring, JPA, Jackson ni RabbitMQ. */
+/** The Installation aggregate and its value objects. Pure domain: no Spring, JPA, Jackson or RabbitMQ import. */
 @NullMarked
 package com.lab.installation.domain.model;
 

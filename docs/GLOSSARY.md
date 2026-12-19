@@ -1,21 +1,23 @@
 # Glossary
 
-The domain vocabulary of this repository (CONS-013). Code uses these terms and no synonym. Add a term in the same
-change that introduces the concept.
+The domain vocabulary of this repository (CONS-013). The brief is in French; the code, and everything else, is in
+English. Code uses the names below and no synonym. Add a term in the same change that introduces the concept.
 
-| Term | Meaning | In the code |
+| Brief term (French) | Meaning | In the code |
 |---|---|---|
-| Installation | Pose d'un thermostat chez un client par un technicien, planifiée puis terminée ou annulée | `Installation`, `InstallationId` |
-| Planifiée, terminée, annulée | Statuts d'une installation ; seule une installation planifiée peut être terminée ou annulée | `InstallationStatus.SCHEDULED`, `COMPLETED`, `CANCELLED` ; `Installation.schedule()`, `complete()`, `cancel()` |
-| InstallationTerminée | Événement publié quand une installation est terminée ; crée l'appareil dans le Parc | `InstallationCompleted` |
-| InstallationAnnulée | Événement publié quand une installation planifiée est annulée ; aucun consommateur pour l'instant | `InstallationCancelled` |
-| Transition interdite | Refus de terminer ou d'annuler une installation qui n'est plus planifiée (409) | `InvalidStatusTransition` |
-| Client | Personne chez qui le thermostat est posé ; le Parc ne le connaît que par son identifiant | `CustomerId` |
-| Numéro de série | Identifiant d'un thermostat : `VT-` suivi de 8 chiffres | `SerialNumber` |
-| Appareil | Thermostat en service, piloté par le Parc ; naît à la réception d'`InstallationCompleted` | `Device`, `DeviceId`, `DeviceStatus` |
-| Consigne | Température demandée à un appareil, de 7 à 28 °C par pas de 0,5 °C | `Temperature` |
-| Commande | Demande de changement de consigne envoyée à un appareil | changement de consigne du `Device` (nom à fixer avec le Parc) |
-| Anti-rebond | Refus d'une commande arrivée moins de 30 s après la précédente sur le même appareil, toutes instances confondues | date de dernière commande de `Device` |
-| Hors ligne | Statut d'un appareil injoignable ; il refuse les commandes | `DeviceStatus.HORS_LIGNE` |
-| Passerelle | Système qui parle aux thermostats ; simulée dans le lab | `DeviceGatewayPort`, `FakeDeviceGateway` |
-| Outbox | Table où un événement est écrit dans la même transaction que l'agrégat, avant d'être publié | `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |
+| Installation | Fitting of a thermostat at a customer's by a technician, scheduled then completed or cancelled | `Installation`, `InstallationId` |
+| Planifiée, terminée, annulée | Statuses of an installation; only a scheduled installation can be completed or cancelled | `InstallationStatus.SCHEDULED`, `COMPLETED`, `CANCELLED`; `Installation.schedule()`, `complete()`, `cancel()`; `POST /installations`, `/{id}/complete`, `/{id}/cancel` |
+| InstallationTerminée | Event published when an installation is completed; creates the device in the Fleet context | `InstallationCompleted` |
+| InstallationAnnulée | Event published when a scheduled installation is cancelled; no consumer yet | `InstallationCancelled` |
+| Transition interdite | Refusal to complete or cancel an installation that is no longer scheduled (409) | `InvalidStatusTransition` |
+| Client | Person at whose home the thermostat is fitted; Fleet only knows their identifier | `CustomerId` |
+| Numéro de série | Identifier of a thermostat: `VT-` followed by 8 digits | `SerialNumber` |
+| Parc | Bounded context controlling the thermostats in service | `com.lab.fleet` |
+| Appareil | Thermostat in service, controlled by the Fleet context; created on receipt of `InstallationCompleted` | `Device`, `DeviceId`, `DeviceStatus` |
+| Consigne | Temperature requested from a device, 7 to 28 °C in 0.5 °C steps | `Temperature` (setpoint) |
+| ConsigneModifiée | Event published when a device setpoint changes | `SetpointChanged` |
+| Commande | Setpoint change request sent to a device | setpoint change of `Device` (name to be set with the Fleet context) |
+| Anti-rebond | Refusal of a command arriving less than 30 s after the previous one on the same device, across all instances | debounce; last command date of `Device` |
+| Actif, hors ligne | Statuses of a device; an offline device refuses commands | `DeviceStatus.ACTIVE`, `OFFLINE` |
+| Passerelle | System talking to the thermostats; simulated in the lab | `DeviceGatewayPort`, `FakeDeviceGateway` |
+| Outbox | Table where an event is written in the same transaction as the aggregate, before being published | `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |

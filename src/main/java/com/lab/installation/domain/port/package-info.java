@@ -1,4 +1,4 @@
-/** Ports sortants du contexte Installation (InstallationRepositoryPort, EventOutboxPort), implémentés par les adaptateurs. */
+/** Outbound ports of the Installation context (InstallationRepositoryPort, EventOutboxPort), implemented by adapters. */
 @NullMarked
 package com.lab.installation.domain.port;
 

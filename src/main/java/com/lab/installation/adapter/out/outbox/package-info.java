@@ -1,4 +1,4 @@
-/** Adaptateur sortant : écrit les événements du contexte Installation dans la table outbox. */
+/** Outbound adapter: writes the events of the Installation context into the outbox table. */
 @NullMarked
 package com.lab.installation.adapter.out.outbox;
 

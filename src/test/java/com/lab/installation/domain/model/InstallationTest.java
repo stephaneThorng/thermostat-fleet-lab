@@ -15,7 +15,7 @@ class InstallationTest {
             new InstallationId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
     private static final CustomerId CUSTOMER_ID =
             new CustomerId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
-    private static final Address ADDRESS = new Address("12 street des Lilas", "75011", "Paris");
+    private static final Address ADDRESS = new Address("12 rue des Lilas", "75011", "Paris");
     private static final SerialNumber SERIAL_NUMBER = new SerialNumber("VT-00001234");
     private static final Instant SCHEDULED_AT = Instant.parse("2026-12-22T09:00:00Z");
     private static final Instant COMPLETED_AT = Instant.parse("2026-12-22T11:30:00Z");

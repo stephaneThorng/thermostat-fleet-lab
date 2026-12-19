@@ -1,4 +1,4 @@
-/** Code technique commun aux contextes. Aucun métier ici. */
+/** Technical code shared by the contexts. No business logic here. */
 @NullMarked
 package com.lab.shared;
 

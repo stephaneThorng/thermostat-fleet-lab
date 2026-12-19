@@ -20,7 +20,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** US1 par de vrais appels HTTP, contre MariaDB (Testcontainers) : statuts, Problem Details et ligne outbox. */
+/** US1 through real HTTP calls, against MariaDB (Testcontainers): statuses, Problem Details and outbox row. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class InstallationControllerTest {
@@ -82,7 +82,7 @@ class InstallationControllerTest {
     void shouldCompleteInstallationAndRecordInstallationCompletedInOutbox() {
         UUID id = scheduledInstallation();
 
-        var response = post("/installations/" + id + "/terminer", null);
+        var response = post("/installations/" + id + "/complete", null);
 
         assertThat(response.status()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(statusOf(id)).isEqualTo("COMPLETED");
@@ -100,7 +100,7 @@ class InstallationControllerTest {
     void shouldCancelInstallationAndRecordInstallationCancelledInOutbox() {
         UUID id = scheduledInstallation();
 
-        var response = post("/installations/" + id + "/annuler", null);
+        var response = post("/installations/" + id + "/cancel", null);
 
         assertThat(response.status()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(statusOf(id)).isEqualTo("CANCELLED");
@@ -112,9 +112,9 @@ class InstallationControllerTest {
     @Test
     void shouldRefuseToCompleteCancelledInstallationWithConflict() {
         UUID id = scheduledInstallation();
-        post("/installations/" + id + "/annuler", null);
+        post("/installations/" + id + "/cancel", null);
 
-        var response = post("/installations/" + id + "/terminer", null);
+        var response = post("/installations/" + id + "/complete", null);
 
         assertThat(response.status()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.body().get("type").asString()).isEqualTo("/problems/invalid-status-transition");
@@ -127,9 +127,9 @@ class InstallationControllerTest {
     @Test
     void shouldRefuseToCancelCompletedInstallationWithConflict() {
         UUID id = scheduledInstallation();
-        post("/installations/" + id + "/terminer", null);
+        post("/installations/" + id + "/complete", null);
 
-        var response = post("/installations/" + id + "/annuler", null);
+        var response = post("/installations/" + id + "/cancel", null);
 
         assertThat(response.status()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(statusOf(id)).isEqualTo("COMPLETED");
@@ -137,7 +137,7 @@ class InstallationControllerTest {
 
     @Test
     void shouldAnswerNotFoundForUnknownInstallation() {
-        var response = post("/installations/" + UUID.randomUUID() + "/terminer", null);
+        var response = post("/installations/" + UUID.randomUUID() + "/complete", null);
 
         assertThat(response.status()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(response.body().get("type").asString()).isEqualTo("/problems/installation-not-found");
@@ -145,7 +145,7 @@ class InstallationControllerTest {
 
     @Test
     void shouldAnswerBadRequestForMalformedIdentifier() {
-        var response = post("/installations/not-a-uuid/terminer", null);
+        var response = post("/installations/not-a-uuid/complete", null);
 
         assertThat(response.status()).isEqualTo(HttpStatus.BAD_REQUEST);
     }

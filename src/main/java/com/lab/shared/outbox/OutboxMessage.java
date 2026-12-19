@@ -11,12 +11,12 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/** Un événement en attente de publication, écrit dans la transaction de l'agrégat qui l'a produit. */
+/** An event waiting to be published, written in the transaction of the aggregate that produced it. */
 @Entity
 @Table(name = "outbox_message")
 public class OutboxMessage {
 
-    /** Identifiant du message, repris comme messageId par le relais pour l'idempotence du consommateur. */
+    /** Message identifier, sent as messageId by the relay so that the consumer can be idempotent. */
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private @Nullable UUID id;
@@ -31,7 +31,7 @@ public class OutboxMessage {
     private Instant occurredAt;
     private @Nullable Instant publishedAt;
 
-    /** Réservé à JPA. */
+    /** For JPA only. */
     protected OutboxMessage() {}
 
     private OutboxMessage(
@@ -43,7 +43,7 @@ public class OutboxMessage {
         this.occurredAt = occurredAt;
     }
 
-    /** Un message pas encore publié ; le payload est le JSON de l'événement, déjà traduit par le contexte. */
+    /** A message not yet published; the payload is the event JSON, already translated by the context. */
     public static OutboxMessage pending(
             String aggregateType, UUID aggregateId, String eventType, String payload, Instant occurredAt) {
         return new OutboxMessage(aggregateType, aggregateId, eventType, payload, occurredAt);

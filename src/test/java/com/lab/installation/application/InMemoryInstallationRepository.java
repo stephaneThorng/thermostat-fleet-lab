@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Fake du dépôt. Stocke une copie : un cas d'usage qui oublie save() laisse l'ancien état en mémoire, comme une vraie
- * base.
+ * Repository fake. It stores a copy: a use case that forgets save() leaves the old state in memory, as a real database
+ * would.
  */
 final class InMemoryInstallationRepository implements InstallationRepositoryPort {
 

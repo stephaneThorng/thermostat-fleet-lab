@@ -1,6 +1,6 @@
 package com.lab.installation.domain.model;
 
-/** Une règle métier du contexte Installation a été violée (ADR-0002). Traduite en HTTP par un switch exhaustif. */
+/** A business rule of the Installation context was violated (ADR-0002). Translated to HTTP by an exhaustive switch. */
 public abstract sealed class InstallationRuleViolation extends RuntimeException permits InvalidStatusTransition {
 
     protected InstallationRuleViolation(String message) {

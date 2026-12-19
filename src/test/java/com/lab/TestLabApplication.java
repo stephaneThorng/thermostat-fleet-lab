@@ -2,7 +2,7 @@ package com.lab;
 
 import org.springframework.boot.SpringApplication;
 
-/** Lance l'application en local avec MariaDB et RabbitMQ en conteneurs : ./mvnw spring-boot:test-run */
+/** Runs the application locally with MariaDB and RabbitMQ in containers: ./mvnw spring-boot:test-run */
 public class TestLabApplication {
 
     static void main(String[] args) {

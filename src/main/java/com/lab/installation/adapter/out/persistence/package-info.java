@@ -1,4 +1,4 @@
-/** Adaptateur sortant de persistance : entités JPA et traduction vers le domaine. */
+/** Outbound persistence adapter: JPA entities and translation to the domain. */
 @NullMarked
 package com.lab.installation.adapter.out.persistence;
 

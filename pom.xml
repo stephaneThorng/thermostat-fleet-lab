@@ -14,11 +14,11 @@
     <artifactId>lab</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>lab</name>
-    <description>Parc de thermostats : contextes Installation et Parc (DDD x hexagonal)</description>
+    <description>Thermostat fleet: Installation and Fleet contexts (DDD x hexagonal)</description>
 
     <properties>
         <java.version>25</java.version>
-        <!-- Versions absentes du BOM Spring Boot : les seules écrites en dur. -->
+        <!-- Versions missing from the Spring Boot BOM: the only hard-coded ones. -->
         <archunit.version>1.5.1</archunit.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
@@ -39,7 +39,7 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- Web et validation des entrées -->
+        <!-- Web and input validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
@@ -49,7 +49,7 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- Persistance : JPA, Flyway, MariaDB -->
+        <!-- Persistence: JPA, Flyway, MariaDB -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -68,13 +68,13 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Messagerie -->
+        <!-- Messaging -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-rabbitmq</artifactId>
         </dependency>
 
-        <!-- Observabilité : Actuator, Prometheus, traces (traceId dans les logs et les messages) -->
+        <!-- Observability: Actuator, Prometheus, traces (traceId in logs and messages) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
@@ -93,13 +93,13 @@
             <artifactId>micrometer-tracing-bridge-brave</artifactId>
         </dependency>
 
-        <!-- Nullité (JAVA-001) : @NullMarked sur chaque package -->
+        <!-- Nullness (JAVA-001): @NullMarked on every package -->
         <dependency>
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
         </dependency>
 
-        <!-- Spring Modulith (ADR-0003) : annotations seulement (@NamedInterface) ; pas de registre d'événements. -->
+        <!-- Spring Modulith (ADR-0003): annotations only (@NamedInterface); no event publication registry. -->
         <dependency>
             <groupId>org.springframework.modulith</groupId>
             <artifactId>spring-modulith-api</artifactId>
@@ -181,7 +181,7 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
-            <!-- JAVA-010 : formatage par l'outil ; `./mvnw spotless:apply` corrige, `verify` échoue sinon. -->
+            <!-- JAVA-010: formatting by the tool; `./mvnw spotless:apply` fixes it, `verify` fails otherwise. -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
@@ -205,7 +205,7 @@
                 </executions>
             </plugin>
 
-            <!-- JAVA-015 : rapport de couverture dans target/site/jacoco. -->
+            <!-- JAVA-015: coverage report in target/site/jacoco. -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>

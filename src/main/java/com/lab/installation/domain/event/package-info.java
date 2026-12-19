@@ -1,4 +1,4 @@
-/** Événements publiés par le contexte Installation (sealed interface de records). */
+/** Events published by the Installation context (a sealed interface of records). */
 @NullMarked
 package com.lab.installation.domain.event;
 

@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-/** Les champs sont nullables : le client peut les omettre, et toCommand refuse ce qui manque (400). */
+/** Fields are nullable: the client may omit them, and toCommand rejects what is missing (400). */
 record ScheduleInstallationRequest(
         @Nullable UUID customerId,
         @Nullable String street,
@@ -17,7 +17,7 @@ record ScheduleInstallationRequest(
         @Nullable String serialNumber,
         @Nullable Instant scheduledAt) {
 
-    /** Analyse une seule fois, à la frontière (PRAC-015) : une valeur invalide lève IllegalArgumentException. */
+    /** Parses once, at the boundary (PRAC-015): an invalid value throws IllegalArgumentException. */
     ScheduleInstallationCommand toCommand() {
         return new ScheduleInstallationCommand(
                 new CustomerId(required(customerId, "customerId")),

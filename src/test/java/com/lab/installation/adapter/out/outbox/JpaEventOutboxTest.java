@@ -15,7 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.IllegalTransactionStateException;
 
-/** Le contenu des messages est vérifié par InstallationControllerTest ; ici, la garantie de transaction. */
+/** Message content is checked by InstallationControllerTest; here, the transaction guarantee. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class JpaEventOutboxTest {

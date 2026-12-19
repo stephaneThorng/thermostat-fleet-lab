@@ -1,6 +1,6 @@
 package com.lab.installation.domain.model;
 
-/** Transition de statut interdite : seule une installation SCHEDULED peut être terminée ou annulée. */
+/** Forbidden status transition: only a SCHEDULED installation can be completed or cancelled. */
 public final class InvalidStatusTransition extends InstallationRuleViolation {
 
     private final InstallationId installationId;

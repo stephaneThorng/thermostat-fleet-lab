@@ -1,6 +1,6 @@
 /**
- * Outbox transactionnelle : message stocké avec l'agrégat, puis publié vers RabbitMQ par le relais.
- * Interface nommée « outbox » : la seule partie du module shared que les contextes peuvent utiliser.
+ * Transactional outbox: the message is stored with the aggregate, then published to RabbitMQ by the relay.
+ * Named interface "outbox": the only part of the shared module that contexts may use.
  */
 @NullMarked
 @NamedInterface("outbox")

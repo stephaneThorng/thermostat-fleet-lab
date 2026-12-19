@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Routes de l'US1, telles que les consignes les fixent. Les erreurs sont traduites par InstallationErrorHandler. */
+/** US1 routes. Errors are translated by InstallationErrorHandler. */
 @RestController
 @RequestMapping("/installations")
 class InstallationController {
@@ -38,13 +38,13 @@ class InstallationController {
         return new ScheduledInstallationResponse(id.value());
     }
 
-    @PostMapping("/{id}/terminer")
+    @PostMapping("/{id}/complete")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void complete(@PathVariable UUID id) {
         completeInstallation.handle(new InstallationId(id));
     }
 
-    @PostMapping("/{id}/annuler")
+    @PostMapping("/{id}/cancel")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void cancel(@PathVariable UUID id) {
         cancelInstallation.handle(new InstallationId(id));

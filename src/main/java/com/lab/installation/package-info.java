@@ -1,6 +1,6 @@
 /**
- * Bounded context Installation : un technicien planifie puis termine la pose d'un thermostat chez un client.
- * Module Spring Modulith : ne dépend que de l'outbox partagée, jamais du Parc.
+ * Installation bounded context: a technician schedules, then completes, the fitting of a thermostat at a customer's.
+ * Spring Modulith module: depends only on the shared outbox, never on Fleet.
  */
 @NullMarked
 @ApplicationModule(displayName = "Installation", allowedDependencies = "shared :: outbox")

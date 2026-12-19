@@ -1,36 +1,36 @@
-# ADR-0003 — Spring Modulith pour vérifier et documenter les modules, pas pour publier les événements
+# ADR-0003 — Spring Modulith to verify and document modules, not to publish events
 
 Status: proposed · Date: 2026-12-19
 
 ## Context
-Le projet est un monolithe modulaire DDD x hexagonal sous Spring Boot (ADR-0001, ADR-0002). Spring Modulith apporte
-deux choses distinctes : la vérification et la documentation des frontières entre modules d'une part, un registre de
-publication d'événements avec externalisation vers RabbitMQ (une outbox clé en main) d'autre part. Les consignes
-demandent de construire l'outbox soi-même (relais, `FOR UPDATE SKIP LOCKED`, `messageId`, messages déjà traités,
-DLQ) et de savoir l'expliquer en entretien.
+The project is a DDD x hexagonal modular monolith on Spring Boot (ADR-0001, ADR-0002). Spring Modulith brings two
+distinct things: verification and documentation of the boundaries between modules on one side, an event publication
+registry with externalization to RabbitMQ (a ready-made outbox) on the other. The brief asks to build the outbox
+yourself (relay, `FOR UPDATE SKIP LOCKED`, `messageId`, already-processed messages, DLQ) and to be able to explain it
+in the interview.
 
 ## Options considered
-- **Sans Spring Modulith** : ArchUnit suffit pour les règles, mais pas de diagrammes de modules ni de vue « module ».
-- **Spring Modulith pour la vérification et la documentation seulement** : `ApplicationModules.verify()` et
-  `Documenter`, sans effet à l'exécution.
-- **Spring Modulith complet, registre d'événements compris** : moins de code, mais il remplace l'outbox, le relais et
-  l'idempotence que le projet doit faire pratiquer.
+- **Without Spring Modulith**: ArchUnit is enough for the rules, but no module diagrams and no "module" view.
+- **Spring Modulith for verification and documentation only**: `ApplicationModules.verify()` and `Documenter`, with no
+  runtime effect.
+- **Full Spring Modulith, event registry included**: less code, but it replaces the outbox, the relay and the
+  idempotence the project is meant to practise.
 
 ## Decision
-Spring Modulith pour la vérification et la documentation seulement : `spring-modulith-api` (annotations) et
-`spring-modulith-starter-test`. Pas de `spring-modulith-starter-core` (il active `moments`), pas de
+Spring Modulith for verification and documentation only: `spring-modulith-api` (annotations) and
+`spring-modulith-starter-test`. No `spring-modulith-starter-core` (it enables `moments`), no
 `spring-modulith-events-*`.
-- Modules : `installation`, `parc` (`allowedDependencies = "shared :: outbox"`) et `shared`, dont seule l'interface
-  nommée `outbox` est utilisable par les contextes.
-- `ModularityTest` vérifie les modules et écrit les diagrammes (C4, PlantUML) dans `target/spring-modulith-docs`.
-- Les règles des consignes restent dans `ArchitectureTest` (ArchUnit), comme elles le demandent.
+- Modules: `installation`, `fleet` (`allowedDependencies = "shared :: outbox"`) and `shared`, of which only the named
+  interface `outbox` may be used by the contexts.
+- `ModularityTest` verifies the modules and writes the diagrams (C4, PlantUML) to `target/spring-modulith-docs`.
+- The brief's rules stay in `ArchitectureTest` (ArchUnit), as the brief asks.
 
-Raison : on gagne une vérification et une documentation des frontières sans cacher l'outbox, qui est ce qu'il faut
-savoir expliquer.
+Reason: we gain verification and documentation of the boundaries without hiding the outbox, which is what must be
+explained.
 
 ## Consequences
-- Deux tests d'architecture se recoupent sur l'étanchéité des contextes : ArchUnit pour les règles des consignes,
-  Modulith pour la vue par module et les diagrammes.
-- Le registre d'événements de Spring Modulith (Event Publication Registry, `@Externalized`) pourra être évalué en
-  dernière étape, une fois l'outbox maison écrite : un nouvel ADR dira alors s'il la remplace.
-- Une dépendance de plus, versionnée par son propre BOM (`spring-modulith-bom`), absent du BOM de Spring Boot.
+- Two architecture tests overlap on context isolation: ArchUnit for the brief's rules, Modulith for the per-module view
+  and the diagrams.
+- The Spring Modulith event registry (Event Publication Registry, `@Externalized`) may be evaluated as a last step,
+  once the hand-written outbox exists: a new ADR will then say whether it replaces it.
+- One more dependency, versioned by its own BOM (`spring-modulith-bom`), absent from the Spring Boot BOM.

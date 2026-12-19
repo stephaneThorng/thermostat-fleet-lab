@@ -85,7 +85,8 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 |---|---|
 | ARCH-001, ARCH-006, TEST-003, brief rules 1, 2, 3 and 5 | `ArchitectureTest` (ArchUnit), in `./mvnw verify` |
 | Module boundaries ([ADR-0003](docs/adr/0003-spring-modulith-verification.md)) | `ModularityTest` (Spring Modulith `verify()`), in `./mvnw verify` |
-| Brief rule 6 (transaction around the use case) | `ArchitectureTest.useCasesShouldOpenTheTransaction` |
+| ARCH-003, brief rule 6 (transaction around the use case) | `ArchitectureTest.useCasesShouldOpenTheTransaction` |
+| ARCH-011 (outbox in the business transaction) | `JpaEventOutboxTest` (refused outside a transaction) |
 | JAVA-009 (no `now()` without `Clock`) | `ArchitectureTest.timeShouldComeFromAnInjectedClock` |
 | JAVA-008 (constructor injection) | `ArchitectureTest.NO_CLASSES_SHOULD_USE_FIELD_INJECTION` |
 | JAVA-010 | Spotless (`spotless:check` in `verify`) |
@@ -115,4 +116,4 @@ and adapter in `adapter/out/persistence`, tested against MariaDB (Testcontainers
   connections in READ COMMITTED (`application.yaml`) so that `@Version` reports the conflict.
 
 ## Conventions version
-0.5.1
+0.6.0

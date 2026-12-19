@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0 — 2026-12-19
+
+Lessons from a modular monolith with an outbox (Spring Boot, MariaDB, RabbitMQ). No identifier changes.
+
+- New ARCH-011 (MUST): an event for other modules or systems goes through a transactional outbox in the same database
+  as the write, then a relay; never a direct publish or an in-memory after-commit listener.
+- ARCH-003: code that must run inside the transaction refuses to run without one; checked by the architecture test
+  when it can express it.
+- ARCH-008: the framework's own errors are Problem Details too; the OpenAPI description is generated from the code
+  by default, written first only for a contract agreed with other teams.
+- PRAC-004: the entry point rejects malformed input by parsing it into business types; a format is written once, in
+  the business type, not repeated in annotations.
+- PRAC-007: a request refused because of the caller is never logged as ERROR.
+- OPER-004: a log entry about a business object carries its identifier under a stable key (`order.id`).
+- CONS-013: one language for code, comments, logs and documentation (English by default); the glossary maps business
+  terms in another language to their names in the code. `templates/GLOSSARY.md` says so.
+
 ## 0.5.1 — 2026-12-15
 
 - `architectures/hexagonal.md`: an example layout of one feature, each folder with the rule it follows.

@@ -22,9 +22,11 @@ translation: it stays at the boundary (PRAC-015).
 ### ARCH-003 — The business operation opens the transaction
 **SHOULD.** When several writes must succeed or fail together, the business operation that needs them opens the
 transaction and runs the writes inside it. The HTTP layer and the persistence code never open one on their own
-initiative.
+initiative; code that must run inside it (a write that belongs with others, an outbox entry, ARCH-011) refuses to run
+without one.
 *Why:* the unit of consistency is a business decision, not a technical one.
-*Checked by:* review.
+*Checked by:* the repository's architecture test when it can express it (the operation's entry point carries the
+transaction), review.
 
 ### ARCH-004 — External formats are their own types; business objects never cross a boundary as is
 **SHOULD.** What goes out (HTTP response, message, LLM tool output) or comes in is a type of the boundary, mapped from
@@ -56,7 +58,10 @@ options considered, decision, consequences. An ADR is never edited after accepta
 ### ARCH-008 — Public HTTP APIs are versioned, backward compatible within a version, with Problem Details errors
 **SHOULD.** Public paths carry a major version (`/api/v1/...`). Within a version, changes are backward compatible: add
 optional fields or endpoints, never remove, rename or change the meaning of one. Errors use the Problem Details format
-(RFC 9457) with a stable `type` per kind of error.
+(RFC 9457) with a stable `type` per kind of error, the framework's own errors (unreadable body, malformed path
+parameter) included. The API description (OpenAPI) is generated from the code by default; it is written first, and
+code generated from it, only when the contract is agreed with other teams before the code exists. Generation gives
+interfaces and types, never the security or the logic.
 *Why:* clients upgrade on their own schedule, and every error is handled the same way.
 *Checked by:* review.
 
@@ -74,3 +79,13 @@ existing code base, new code follows the structure already there; moving to anot
 (ARCH-007), done piece by piece.
 *Why:* an agent imitates what it is told is the model; without a declared architecture it invents one.
 *Checked by:* review.
+
+### ARCH-011 — An event for other modules or systems is stored in the business transaction, then relayed
+**MUST.** An event that another module or system must receive after a write is stored in the same database, in the
+same transaction as the write (a transactional outbox), then published by a relay that retries until the broker
+accepts it. The business operation never publishes to a broker, calls another system or relies on an in-memory
+after-commit listener to deliver it. Each stored event has a stable type name, independent of class names, and a
+payload of its own format (ARCH-004); consumers accept the same event twice (PRAC-016).
+*Why:* a write and a publish to two systems cannot be atomic: either the event is lost after the commit, or an event
+goes out for a write that was rolled back. An outbox in another database brings the same double write back.
+*Checked by:* a test that writing to the outbox outside a transaction fails, review.

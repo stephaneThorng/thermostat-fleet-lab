@@ -22,8 +22,10 @@ zone (the business's, not the server's default).
 *Checked by:* review.
 
 ### PRAC-004 — Validate at the boundaries; business types guard their invariants
-**MUST.** Entry points (HTTP routes, consumers, tools) reject malformed input (format, required fields). Business
-types check their own invariants when they are created, so an invalid value cannot exist.
+**MUST.** Entry points (HTTP routes, consumers, tools) reject malformed input (format, required fields) by parsing
+it into business types (PRAC-015). Business types check their own invariants when they are created, so an invalid
+value cannot exist. A format is written once, in the business type: the entry point checks presence and shape, and
+does not repeat the format (pattern, length) in its own annotations (CONS-003).
 *Why:* validation happens once, and everything past the boundary can trust its inputs.
 *Checked by:* review.
 
@@ -48,6 +50,7 @@ tool cancelOrder(orderId)  + userId from context   ✔  the server binds the cal
 ### PRAC-007 — Logs carry no personal data; levels are consistent
 **MUST.** Log identifiers, not personal data (names, phone numbers, message contents) or secrets. ERROR means
 someone must act, WARN means an expected failure worth watching, INFO means a business event, DEBUG is for diagnosis.
+A request refused because of the caller (invalid input, unknown resource, business rule) is never ERROR.
 *Why:* logs are kept long and read by many; levels drive alerting.
 *Checked by:* review.
 

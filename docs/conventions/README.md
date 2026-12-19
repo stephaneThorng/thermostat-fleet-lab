@@ -1,6 +1,6 @@
 # Development conventions
 
-Version **0.5.1** · see `CHANGELOG.md`.
+Version **0.6.0** · see `CHANGELOG.md`.
 
 A shared core of conventions, identical in every repository that uses it, so that people and AI coding agents write
 code that fits the first time. The core assumes no language and no architecture: those are the repository's choice,
@@ -12,7 +12,7 @@ plus `docs/DEVIATIONS.md`, `docs/GLOSSARY.md` and `docs/adr/`.
 
 | File | What it covers |
 |---|---|
-| `architecture.md` | Business rules apart from I/O, dependency direction, transactions, ADRs, APIs, migrations (ARCH-nnn) |
+| `architecture.md` | Business rules apart from I/O, dependency direction, transactions, events, ADRs, APIs, migrations (ARCH-nnn) |
 | `architectures/hexagonal.md` | Optional: layers, ports and adapters, and their names, for repositories that follow it (HEXA-nnn) |
 | `consistency.md` | Imitation, one way per concern, naming, small diffs, glossary (CONS-nnn) |
 | `code-design.md` | Composition, flag parameters, command-query separation, short functions, money, exceptions (CODE-nnn) |

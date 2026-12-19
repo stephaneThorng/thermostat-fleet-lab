@@ -88,7 +88,9 @@ excluded) into independently reviewable steps. Upgrade one dependency per change
 
 ### CONS-013 — Names come from the domain glossary
 **SHOULD.** Domain types, methods and fields use the terms of the repository's glossary (`docs/GLOSSARY.md`). A new
-domain concept is added to the glossary in the same change.
+domain concept is added to the glossary in the same change. Code, comments, logs and documentation use one language,
+English unless `AGENTS.md` says otherwise; when the business speaks another, the glossary gives each business term in
+its own language with its name in the code.
 *Why:* one name per concept, shared by the code, the team and the business.
 *Checked by:* review.
 

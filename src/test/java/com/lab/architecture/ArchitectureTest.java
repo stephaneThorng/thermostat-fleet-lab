@@ -1,6 +1,7 @@
 package com.lab.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
@@ -20,6 +21,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Les règles de la section « Règles à respecter » des consignes : le build casse si l'une d'elles est enfreinte
@@ -119,6 +122,38 @@ class ArchitectureTest {
             .and()
             .doNotHaveSimpleName("package-info")
             .should(beARecordOrASealedInterface());
+
+    // Un cas d'usage est une classe concrète <Action>UseCase de la couche application, sans interface (DEVIATIONS.md).
+    @ArchTest
+    static final ArchRule springServicesShouldBeUseCasesInApplication = classes()
+            .that()
+            .areAnnotatedWith(Service.class)
+            .should()
+            .haveSimpleNameEndingWith("UseCase")
+            .andShould()
+            .resideInAPackage(APPLICATION);
+
+    @ArchTest
+    static final ArchRule useCasesShouldBeConcreteSpringServicesInApplication = classes()
+            .that()
+            .haveSimpleNameEndingWith("UseCase")
+            .should()
+            .beAnnotatedWith(Service.class)
+            .andShould()
+            .notBeInterfaces()
+            .andShould()
+            .resideInAPackage(APPLICATION);
+
+    // ADR-0002 : l'agrégat et son événement sont enregistrés dans la même transaction, ouverte par le cas d'usage.
+    @ArchTest
+    static final ArchRule useCasesShouldOpenTheTransaction = methods()
+            .that()
+            .arePublic()
+            .and()
+            .areDeclaredInClassesThat()
+            .haveSimpleNameEndingWith("UseCase")
+            .should()
+            .beAnnotatedWith(Transactional.class);
 
     // JAVA-009 : l'heure vient d'un Clock injecté.
     @ArchTest

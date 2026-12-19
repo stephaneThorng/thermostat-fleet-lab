@@ -3,6 +3,7 @@ package com.lab.installation.domain.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.lab.installation.domain.event.InstallationCancelled;
 import com.lab.installation.domain.event.InstallationCompleted;
 import java.time.Instant;
 import java.util.UUID;
@@ -18,6 +19,7 @@ class InstallationTest {
     private static final SerialNumber SERIAL_NUMBER = new SerialNumber("VT-00001234");
     private static final Instant SCHEDULED_AT = Instant.parse("2026-12-22T09:00:00Z");
     private static final Instant COMPLETED_AT = Instant.parse("2026-12-22T11:30:00Z");
+    private static final Instant CANCELLED_AT = Instant.parse("2026-12-21T16:00:00Z");
 
     @Test
     void shouldBeScheduledWhenCreated() {
@@ -43,10 +45,17 @@ class InstallationTest {
     }
 
     @Test
+    void shouldReturnInstallationCancelledWhenCancellingScheduledInstallation() {
+        InstallationCancelled event = scheduled().cancel(CANCELLED_AT);
+
+        assertThat(event).isEqualTo(new InstallationCancelled(ID, CUSTOMER_ID, SERIAL_NUMBER, CANCELLED_AT));
+    }
+
+    @Test
     void shouldBeCancelledAfterCancelling() {
         Installation installation = scheduled();
 
-        installation.cancel();
+        installation.cancel(CANCELLED_AT);
 
         assertThat(installation.status()).isEqualTo(InstallationStatus.CANCELLED);
     }
@@ -63,7 +72,7 @@ class InstallationTest {
     void shouldRefuseToCancelCompletedInstallation() {
         Installation installation = completed();
 
-        assertThatThrownBy(installation::cancel).isInstanceOf(InvalidStatusTransition.class);
+        assertThatThrownBy(() -> installation.cancel(CANCELLED_AT)).isInstanceOf(InvalidStatusTransition.class);
         assertThat(installation.status()).isEqualTo(InstallationStatus.COMPLETED);
     }
 
@@ -79,7 +88,7 @@ class InstallationTest {
     void shouldRefuseToCancelTwice() {
         Installation installation = cancelled();
 
-        assertThatThrownBy(installation::cancel).isInstanceOf(InvalidStatusTransition.class);
+        assertThatThrownBy(() -> installation.cancel(CANCELLED_AT)).isInstanceOf(InvalidStatusTransition.class);
         assertThat(installation.status()).isEqualTo(InstallationStatus.CANCELLED);
     }
 
@@ -89,7 +98,7 @@ class InstallationTest {
 
     private static Installation cancelled() {
         Installation installation = scheduled();
-        installation.cancel();
+        installation.cancel(CANCELLED_AT);
         return installation;
     }
 

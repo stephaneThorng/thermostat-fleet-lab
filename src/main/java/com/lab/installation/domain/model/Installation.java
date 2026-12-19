@@ -1,5 +1,6 @@
 package com.lab.installation.domain.model;
 
+import com.lab.installation.domain.event.InstallationCancelled;
 import com.lab.installation.domain.event.InstallationCompleted;
 import java.time.Instant;
 
@@ -52,11 +53,12 @@ public final class Installation {
         return new InstallationCompleted(id, customerId, serialNumber, completedAt);
     }
 
-    public void cancel() {
+    public InstallationCancelled cancel(Instant cancelledAt) {
         if (status != InstallationStatus.SCHEDULED) {
             throw new InvalidStatusTransition(id, status, InstallationStatus.CANCELLED);
         }
         status = InstallationStatus.CANCELLED;
+        return new InstallationCancelled(id, customerId, serialNumber, cancelledAt);
     }
 
     public InstallationId id() {

@@ -60,7 +60,8 @@ context ([ADR-0001](docs/adr/0001-monolithe-modulaire.md)). Elle s'inspire de
   porte les règles (`complete()`, `cancel()`, et côté Parc le changement de consigne), change son état et **rend l'événement** produit ;
   une règle violée lève une exception métier d'une hiérarchie `sealed` du contexte. Ne pas les réécrire en fonctions
   pures ni en résultats typés malgré PRAC-013 et CONS-005 (voir `docs/DEVIATIONS.md`).
-- `application` : un cas d'usage par classe (`PlanifierInstallation`, `ChangerConsigne`…), qui orchestre l'agrégat et
+- `application` : un cas d'usage par classe, nommée `<Action>UseCase` et sans interface (`ScheduleInstallationUseCase`,
+  `CompleteInstallationUseCase`…), avec une méthode publique `handle(<Action>Command)` ; elle orchestre l'agrégat et
   les ports et ouvre la transaction (ARCH-003). Il ne décide rien.
 - `adapter/in` (`rest`, `messaging`, `scheduler`) appelle les cas d'usage ; `adapter/out` (`persistence`, `outbox`,
   `gateway`) implémente les ports du domaine et traduit (entités JPA, DTO) : un objet du domaine ne sort jamais tel

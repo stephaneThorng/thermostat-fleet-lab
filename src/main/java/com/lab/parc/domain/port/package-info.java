@@ -1,4 +1,4 @@
-/** Ports sortants du contexte Parc (DeviceRepository, DeviceGateway), implémentés par les adaptateurs. */
+/** Ports sortants du contexte Parc (DeviceRepositoryPort, DeviceGatewayPort), implémentés par les adaptateurs. */
 @NullMarked
 package com.lab.parc.domain.port;
 

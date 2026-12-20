@@ -27,7 +27,10 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** GET /devices/{serialNumber} and PUT /devices/{id}/setpoint through real HTTP calls, against MariaDB. */
+/**
+ * GET /devices/{id}, GET /devices/by-serial-number/{serialNumber} and PUT /devices/{id}/setpoint through real HTTP
+ * calls, against MariaDB.
+ */
 @IntegrationTest
 class DeviceControllerTest {
 
@@ -55,15 +58,10 @@ class DeviceControllerTest {
     }
 
     @Test
-    void shouldReturnTheDeviceOfASerialNumber() {
-        Device device = Device.activate(
-                DeviceId.generate(),
-                new SerialNumber("VT-00001234"),
-                new CustomerId(UUID.randomUUID()),
-                new InstallationId(UUID.randomUUID()));
-        repository.save(device);
+    void shouldReturnTheDeviceOfAnId() {
+        Device device = saved(DeviceStatus.ONLINE);
 
-        ResponseEntity<String> response = get("/devices/VT-00001234");
+        ResponseEntity<String> response = get("/devices/" + device.id().value());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode body = jsonMapper.readTree(response.getBody());
@@ -75,8 +73,39 @@ class DeviceControllerTest {
     }
 
     @Test
+    void shouldAnswerNotFoundForAnUnknownId() {
+        ResponseEntity<String> response = get("/devices/" + UUID.randomUUID());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(jsonMapper.readTree(response.getBody()).get("type").asString())
+                .isEqualTo("/problems/device-not-found");
+    }
+
+    @Test
+    void shouldAnswerBadRequestForAnIdThatIsNotAUuid() {
+        ResponseEntity<String> response = get("/devices/VT-00001234");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(jsonMapper.readTree(response.getBody()).get("type").asString())
+                .isEqualTo("/problems/invalid-request");
+    }
+
+    /** Support only has what is printed on the thermostat; the answer gives the id the other routes take. */
+    @Test
+    void shouldReturnTheDeviceOfASerialNumber() {
+        Device device = saved(DeviceStatus.ONLINE);
+
+        ResponseEntity<String> response =
+                get("/devices/by-serial-number/" + device.serialNumber().value());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(jsonMapper.readTree(response.getBody()).get("id").asString())
+                .isEqualTo(device.id().value().toString());
+    }
+
+    @Test
     void shouldAnswerNotFoundForAnUnknownSerialNumber() {
-        ResponseEntity<String> response = get("/devices/VT-99999999");
+        ResponseEntity<String> response = get("/devices/by-serial-number/VT-99999999");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(jsonMapper.readTree(response.getBody()).get("type").asString())
@@ -85,7 +114,7 @@ class DeviceControllerTest {
 
     @Test
     void shouldAnswerBadRequestForAMalformedSerialNumber() {
-        ResponseEntity<String> response = get("/devices/not-a-serial");
+        ResponseEntity<String> response = get("/devices/by-serial-number/not-a-serial");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(jsonMapper.readTree(response.getBody()).get("type").asString())

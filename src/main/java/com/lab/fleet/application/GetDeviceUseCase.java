@@ -1,12 +1,12 @@
 package com.lab.fleet.application;
 
 import com.lab.fleet.domain.model.Device;
-import com.lab.fleet.domain.model.SerialNumber;
+import com.lab.fleet.domain.model.DeviceId;
 import com.lab.fleet.domain.port.DeviceRepositoryPort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Support looks a device up by what is printed on it: its serial number. */
+/** A device by its id: the address the other routes and internal systems use. */
 @Service
 public class GetDeviceUseCase {
 
@@ -17,7 +17,7 @@ public class GetDeviceUseCase {
     }
 
     @Transactional(readOnly = true)
-    public Device handle(SerialNumber serialNumber) {
-        return deviceRepository.findBySerialNumber(serialNumber).orElseThrow(() -> new DeviceNotFound(serialNumber));
+    public Device handle(DeviceId deviceId) {
+        return deviceRepository.findById(deviceId).orElseThrow(() -> new DeviceNotFound(deviceId));
     }
 }

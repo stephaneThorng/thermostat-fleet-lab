@@ -13,7 +13,7 @@ English. Code uses the names below and no synonym. Add a term in the same change
 | Client | Person at whose home the thermostat is fitted; Fleet only knows their identifier | `CustomerId` |
 | Numéro de série | Identifier of a thermostat: `VT-` followed by 8 digits | `SerialNumber` |
 | Parc | Bounded context controlling the thermostats in service | `com.lab.fleet` |
-| Appareil | Thermostat in service, controlled by the Fleet context; created on receipt of `InstallationCompleted`, found by its serial number | `Device`, `DeviceId`, `DeviceStatus`; `Device.activate()`; `GET /devices/{serialNumber}` |
+| Appareil | Thermostat in service, controlled by the Fleet context; created on receipt of `InstallationCompleted`, found by its serial number | `Device`, `DeviceId`, `DeviceStatus`; `Device.activate()`; `GET /devices/{id}`, `GET /devices/by-serial-number/{serialNumber}` |
 | Numéro de série déjà dans le parc | Refusal to activate a second device with the same serial number: the message goes to the dead letter queue | `SerialNumberAlreadyInUse` |
 | Consigne | Temperature requested from a device, 7 to 28 °C in 0.5 °C steps | `Temperature` (setpoint) |
 | ConsigneModifiée | Event published when a device setpoint changes, with the previous and the new setpoint | `SetpointChanged` |

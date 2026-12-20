@@ -263,3 +263,12 @@ Discarded: a class per consumer in its messaging adapter (the same SQL repeated 
 `ProcessedMessagesRepository` (a repository stores an aggregate; this is a mechanism). What protects it: `InboxTest`
 (new once, consumers kept apart, rolled back with the consumer, refused outside a transaction),
 `InstallationCompletedListenerTest` (a duplicate is ignored).
+
+### Addressing a device: by id, with a lookup by serial number
+A device is addressed by its id everywhere: `GET /devices/{id}`, `PUT /devices/{id}/setpoint`. Support only has the
+serial number printed on the thermostat: `GET /devices/by-serial-number/{serialNumber}` returns the same device, id
+included, which the other routes then take. The brief asked for `GET /devices/{serial}`: next to the command on
+`/devices/{id}`, the same path segment would mean a serial number for one method and an id for another.
+Discarded: `GET /devices?serialNumber=` (a list to unwrap for a key that is unique), a 303 redirection from the lookup
+to `/devices/{id}` (one more round trip for the support), and the serial number as the address (the id would no longer
+appear in the API). What protects it: `DeviceControllerTest` (both lookups, 404, 400 for an id that is not a UUID).

@@ -13,24 +13,24 @@ import org.junit.jupiter.api.Test;
 
 class GetDeviceUseCaseTest {
 
-    private static final SerialNumber SERIAL_NUMBER = new SerialNumber("VT-00001234");
+    private static final DeviceId ID = new DeviceId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
 
     private final InMemoryDeviceRepository repository = new InMemoryDeviceRepository();
     private final GetDeviceUseCase useCase = new GetDeviceUseCase(repository);
 
     @Test
-    void shouldFindADeviceByItsSerialNumber() {
+    void shouldFindADeviceByItsId() {
         repository.save(Device.activate(
-                DeviceId.generate(),
-                SERIAL_NUMBER,
+                ID,
+                new SerialNumber("VT-00001234"),
                 new CustomerId(UUID.randomUUID()),
                 new InstallationId(UUID.randomUUID())));
 
-        assertThat(useCase.handle(SERIAL_NUMBER).serialNumber()).isEqualTo(SERIAL_NUMBER);
+        assertThat(useCase.handle(ID).id()).isEqualTo(ID);
     }
 
     @Test
-    void shouldReportAnUnknownSerialNumber() {
-        assertThatThrownBy(() -> useCase.handle(SERIAL_NUMBER)).isInstanceOf(DeviceNotFound.class);
+    void shouldReportAnUnknownId() {
+        assertThatThrownBy(() -> useCase.handle(ID)).isInstanceOf(DeviceNotFound.class);
     }
 }

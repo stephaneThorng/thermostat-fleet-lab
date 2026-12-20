@@ -84,8 +84,10 @@ class InstallationToFleetTest {
     }
 
     private @Nullable JsonNode getDevice(String serialNumber) {
-        ResponseEntity<String> response =
-                http.get().uri("/devices/{serial}", serialNumber).retrieve().toEntity(String.class);
+        ResponseEntity<String> response = http.get()
+                .uri("/devices/by-serial-number/{serialNumber}", serialNumber)
+                .retrieve()
+                .toEntity(String.class);
         return response.getStatusCode() == HttpStatus.OK ? jsonMapper.readTree(response.getBody()) : null;
     }
 }

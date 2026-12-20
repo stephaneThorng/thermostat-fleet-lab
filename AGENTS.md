@@ -98,6 +98,7 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 | The `InstallationCompleted` contract between the two contexts | `InstallationToFleetTest` (end to end) |
 | US5: one status synchronization per minute across instances (ShedLock) | `DeviceStatusSyncSchedulerTest` |
 | OPER-001 on the gateway (timeouts, circuit breaker) | `HttpDeviceGatewayTest`, against the WireMock simulator |
+| US6: the read model ends up the same whatever the order of the events | `JdbcDeviceSummaryRepositoryTest`, `DeviceSummaryListenerTest`, `CustomerDevicesViewTest` |
 | JAVA-009 (no `now()` without `Clock`) | `ArchitectureTest.timeShouldComeFromAnInjectedClock` |
 | JAVA-008 (constructor injection) | `ArchitectureTest.NO_CLASSES_SHOULD_USE_FIELD_INJECTION` |
 | JAVA-010 | Spotless (`spotless:check` in `verify`) |

@@ -23,5 +23,7 @@ English. Code uses the names below and no synonym. Add a term in the same change
 | Passerelle | System talking to the thermostats; simulated in the lab by WireMock | `DeviceGatewayPort`, `HttpDeviceGateway`, `gateway-simulator/`; `FakeDeviceGateway` in tests |
 | Synchroniser les statuts | Asking the gateway, every minute and on one instance, for the status of every device | `SynchronizeDeviceStatusesUseCase`, `UpdateDeviceStatusUseCase`, `DeviceStatusSyncScheduler` |
 | Changement de statut | Event published when the gateway reports a device in another status | `DeviceStatusChanged` |
+| Activation (événement) | Event published when a device enters the fleet, with its initial state | `DeviceActivated` |
+| Vue de lecture | Read model of a customer's devices by status, fed by the Fleet events (CQRS) | `device_summary`, `DeviceSummary`, `DeviceSummaryPort`, `UpdateDeviceSummaryUseCase`, `GetCustomerDevicesUseCase`, `GET /customers/{id}/devices` |
 | Outbox | Table where an event is written in the same transaction as the aggregate, before being published | `Outbox`, `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |
 | Message déjà traité | Message whose `messageId` the consumer has already applied: ignored if delivered again | `ProcessedMessages`, table `processed_message` |

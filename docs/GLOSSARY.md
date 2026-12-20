@@ -26,4 +26,4 @@ English. Code uses the names below and no synonym. Add a term in the same change
 | Activation (événement) | Event published when a device enters the fleet, with its initial state | `DeviceActivated` |
 | Vue de lecture | Read model of a customer's devices by status, fed by the Fleet events (CQRS) | `device_summary`, `DeviceSummary`, `DeviceSummaryPort`, `UpdateDeviceSummaryUseCase`, `GetCustomerDevicesUseCase`, `GET /customers/{id}/devices` |
 | Outbox | Table where an event is written in the same transaction as the aggregate, before being published | `Outbox`, `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |
-| Message déjà traité | Message whose `messageId` the consumer has already applied: ignored if delivered again | `ProcessedMessages`, table `processed_message` |
+| Message déjà traité | Message whose `messageId` the consumer has already applied: ignored if delivered again | `Inbox` (shared), table `inbox_message`, keyed by consumer and `messageId` |

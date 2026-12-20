@@ -70,7 +70,7 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 - **Everything is in English**: code, comments, URLs, logs, ADRs and documentation. Only the brief is in French;
   `docs/GLOSSARY.md` maps its terms to the names in the code.
 - Dependencies: `adapter` → `application` → `domain`. `installation` and `fleet` never import each other; `shared`
-  holds technical code only (outbox).
+  holds technical code only (outbox, inbox).
 - Composition: Spring (component scan, constructors); `Clock` provided by `com.lab.ClockConfiguration`.
 
 ## Layout
@@ -78,6 +78,7 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 - `$M/installation`, `$M/fleet`: the two bounded contexts, same structure (see Architecture).
 - `$M/shared/outbox`: `Outbox` (where contexts append their events, with the request's trace), `OutboxMessage`,
   `OutboxMessageRepository`, `OutboxRelay` and its scheduler, the `lab.events` exchange.
+- `$M/shared/inbox`: `Inbox`, the messages each consumer already applied (idempotent consumers).
 - `$T/architecture/ArchitectureTest.java`: the architecture rules.
 - `$T/TestcontainersConfiguration.java`: MariaDB, RabbitMQ and the gateway simulator for integration tests and
   `spring-boot:test-run`.
@@ -94,7 +95,7 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 | ARCH-003, brief rule 6 (transaction around the use case) | `ArchitectureTest.useCasesShouldOpenTheTransaction` |
 | ARCH-011 (outbox in the business transaction) | `JpaEventOutboxTest` (refused outside a transaction) |
 | OPER-004 (trace kept across the outbox) | `InstallationControllerTest` (request → outbox), `OutboxRelayTest` (outbox → message), `InstallationCompletedListenerTest` (message → logs) |
-| PRAC-016 (idempotent consumer), dead letter queue | `InstallationCompletedListenerTest` |
+| PRAC-016 (idempotent consumer), dead letter queue | `InboxTest`, `InstallationCompletedListenerTest` |
 | The `InstallationCompleted` contract between the two contexts | `InstallationToFleetTest` (end to end) |
 | US5: one status synchronization per minute across instances (ShedLock) | `DeviceStatusSyncSchedulerTest` |
 | OPER-001 on the gateway (timeouts, circuit breaker) | `HttpDeviceGatewayTest`, against the WireMock simulator |

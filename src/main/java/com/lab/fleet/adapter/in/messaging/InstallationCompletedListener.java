@@ -3,6 +3,7 @@ package com.lab.fleet.adapter.in.messaging;
 import com.lab.fleet.application.ActivateDeviceCommand;
 import com.lab.fleet.application.ActivateDeviceUseCase;
 import com.lab.fleet.domain.model.SerialNumberAlreadyInUse;
+import com.lab.shared.inbox.Inbox;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -16,8 +17,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Activates the device of each completed installation (US3). The transaction covers the processed-message record and
- * the activation: a message is applied once, or not at all. A technical failure is retried, then the message goes to
+ * Activates the device of each completed installation (US3). The transaction covers the inbox record and the
+ * activation: a message is applied once, or not at all. A technical failure is retried, then the message goes to
  * the DLQ (FleetMessagingConfiguration); a message that can never succeed goes there at once. Logs carry the traceId
  * of the request that completed the installation.
  */
@@ -27,13 +28,12 @@ class InstallationCompletedListener {
     private static final Logger log = LoggerFactory.getLogger(InstallationCompletedListener.class);
 
     private final ActivateDeviceUseCase activateDevice;
-    private final ProcessedMessages processedMessages;
+    private final Inbox inbox;
     private final JsonMapper jsonMapper;
 
-    InstallationCompletedListener(
-            ActivateDeviceUseCase activateDevice, ProcessedMessages processedMessages, JsonMapper jsonMapper) {
+    InstallationCompletedListener(ActivateDeviceUseCase activateDevice, Inbox inbox, JsonMapper jsonMapper) {
         this.activateDevice = activateDevice;
-        this.processedMessages = processedMessages;
+        this.inbox = inbox;
         this.jsonMapper = jsonMapper;
     }
 
@@ -42,7 +42,7 @@ class InstallationCompletedListener {
     void onInstallationCompleted(Message message) {
         UUID messageId = messageIdOf(message);
         ActivateDeviceCommand command = commandOf(message);
-        if (!processedMessages.recordIfNew(messageId)) {
+        if (!inbox.recordIfNew(FleetMessagingConfiguration.INSTALLATION_COMPLETED_QUEUE, messageId)) {
             log.atInfo().addKeyValue("messageId", messageId).log("message already processed, ignored");
             return;
         }

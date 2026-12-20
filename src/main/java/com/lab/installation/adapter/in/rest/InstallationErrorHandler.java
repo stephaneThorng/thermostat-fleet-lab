@@ -7,17 +7,22 @@ import java.net.URI;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * The single translation of the Installation context errors into Problem Details (ADR-0002). The switch over the sealed
- * hierarchy has no default: a new business rule does not compile until it has its HTTP status.
+ * hierarchy has no default: a new business rule does not compile until it has its HTTP status. First in line, before
+ * Spring Boot's own Problem Details handler, which would answer a wrong path variable without the problem type.
  */
 @RestControllerAdvice(assignableTypes = InstallationController.class)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class InstallationErrorHandler {
 
     private static final Logger log = LoggerFactory.getLogger(InstallationErrorHandler.class);
@@ -49,6 +54,15 @@ class InstallationErrorHandler {
     @ExceptionHandler
     ProblemDetail onInvalidRequest(IllegalArgumentException invalid) {
         return problem(HttpStatus.BAD_REQUEST, "invalid-request", invalid.getMessage());
+    }
+
+    /** A path variable of the wrong type, such as an id that is not a UUID: the same problem as any invalid value. */
+    @ExceptionHandler
+    ProblemDetail onInvalidPathVariable(MethodArgumentTypeMismatchException mismatch) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                "invalid-request",
+                "%s is not valid: %s".formatted(mismatch.getName(), mismatch.getValue()));
     }
 
     /** Two simultaneous changes to the same installation: the second is refused rather than overwriting the first. */

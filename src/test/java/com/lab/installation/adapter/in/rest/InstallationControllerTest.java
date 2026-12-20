@@ -173,6 +173,7 @@ class InstallationControllerTest {
         var response = post("/installations/not-a-uuid/complete", null);
 
         assertThat(response.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.body().get("type").asString()).isEqualTo("/problems/invalid-request");
     }
 
     private UUID scheduledInstallation() {

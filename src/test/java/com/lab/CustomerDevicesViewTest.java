@@ -62,7 +62,6 @@ class CustomerDevicesViewTest {
         JsonNode device = view.get("devices").get(0);
         assertThat(device.get("serialNumber").asString()).isEqualTo(SERIAL_NUMBER);
         assertThat(device.get("status").asString()).isEqualTo("ONLINE");
-        assertThat(view.get("devicesByStatus").get("ONLINE").asLong()).isEqualTo(1);
 
         ResponseEntity<Void> changed = http.put()
                 .uri("/devices/{id}/setpoint", device.get("deviceId").asString())

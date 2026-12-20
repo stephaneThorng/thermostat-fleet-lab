@@ -1,5 +1,6 @@
 package com.lab.fleet.domain.model;
 
+import com.lab.fleet.domain.event.DeviceStatusChanged;
 import com.lab.fleet.domain.event.SetpointChanged;
 import java.time.Duration;
 import java.time.Instant;
@@ -75,6 +76,19 @@ public final class Device {
         setpoint = newSetpoint;
         lastCommandAt = now;
         return new SetpointChanged(id, previousSetpoint, newSetpoint, now);
+    }
+
+    /**
+     * Applies the status the gateway reports at {@code now} (US5). Returns the change, or nothing when the device was
+     * already in that status: the synchronization asks every minute, and only a change is an event.
+     */
+    public Optional<DeviceStatusChanged> updateStatus(DeviceStatus reportedStatus, Instant now) {
+        if (reportedStatus == status) {
+            return Optional.empty();
+        }
+        DeviceStatus previousStatus = status;
+        status = reportedStatus;
+        return Optional.of(new DeviceStatusChanged(id, previousStatus, reportedStatus, now));
     }
 
     public DeviceId id() {

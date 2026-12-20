@@ -49,6 +49,18 @@ lab:
       fixed-delay: 2s
       batch-size: 100
       confirm-timeout: 5s
+  fleet:
+    gateway:
+      # The simulator's service name in the Compose file; LAB_FLEET_GATEWAY_BASE_URL elsewhere.
+      base-url: http://gateway-simulator:8080
+      connect-timeout: 1s
+      read-timeout: 2s
+    status-sync:
+      # Every minute at second 0, on one instance only (ShedLock).
+      cron: "0 * * * * *"
+      batch-size: 100
+      lock-at-least-for: PT30S
+      lock-at-most-for: PT50S
 
 server:
   shutdown: graceful

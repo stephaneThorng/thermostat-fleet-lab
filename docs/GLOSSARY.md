@@ -19,7 +19,9 @@ English. Code uses the names below and no synonym. Add a term in the same change
 | ConsigneModifiée | Event published when a device setpoint changes, with the previous and the new setpoint | `SetpointChanged` |
 | Commande | Setpoint change request sent to a device; a command with the current setpoint is still a command | `Device.changeSetpoint()`, `ChangeSetpointUseCase`, `PUT /devices/{id}/setpoint` |
 | Anti-rebond | Refusal of a command arriving less than 30 s after the previous one on the same device, across all instances (429) | `CommandTooSoon`; `Device.lastCommandAt()`, column `last_command_at` |
-| Actif, hors ligne | Statuses of a device: whether the gateway can reach it; an offline device refuses commands (409) | `DeviceStatus.ONLINE`, `OFFLINE`; `DeviceOffline` |
-| Passerelle | System talking to the thermostats; simulated in the lab | `DeviceGatewayPort`, `FakeDeviceGateway` |
+| Actif, hors ligne | Statuses of a device: whether the gateway can reach it; an offline device refuses commands (409) | `DeviceStatus.ONLINE`, `OFFLINE`; `DeviceOffline`; `Device.updateStatus()` |
+| Passerelle | System talking to the thermostats; simulated in the lab by WireMock | `DeviceGatewayPort`, `HttpDeviceGateway`, `gateway-simulator/`; `FakeDeviceGateway` in tests |
+| Synchroniser les statuts | Asking the gateway, every minute and on one instance, for the status of every device | `SynchronizeDeviceStatusesUseCase`, `UpdateDeviceStatusUseCase`, `DeviceStatusSyncScheduler` |
+| Changement de statut | Event published when the gateway reports a device in another status | `DeviceStatusChanged` |
 | Outbox | Table where an event is written in the same transaction as the aggregate, before being published | `Outbox`, `OutboxMessage`, `OutboxRelay`, `EventOutboxPort` |
 | Message déjà traité | Message whose `messageId` the consumer has already applied: ignored if delivered again | `ProcessedMessages`, table `processed_message` |

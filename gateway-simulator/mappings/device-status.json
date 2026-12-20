@@ -1,0 +1,46 @@
+{
+  "mappings": [
+    {
+      "name": "Serial number ending in 9: the gateway answers in error",
+      "priority": 1,
+      "request": { "method": "GET", "urlPathPattern": "/devices/VT-[0-9]{7}9/status" },
+      "response": {
+        "status": 503,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "error": "device unreachable from the gateway" }
+      }
+    },
+    {
+      "name": "Serial number ending in 8: the gateway answers too late (5 s, beyond the client's read timeout)",
+      "priority": 1,
+      "request": { "method": "GET", "urlPathPattern": "/devices/VT-[0-9]{7}8/status" },
+      "response": {
+        "status": 200,
+        "fixedDelayMilliseconds": 5000,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "status": "ONLINE" }
+      }
+    },
+    {
+      "name": "Serial number ending in 0: the device is offline",
+      "priority": 1,
+      "request": { "method": "GET", "urlPathPattern": "/devices/VT-[0-9]{7}0/status" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "status": "OFFLINE" }
+      }
+    },
+    {
+      "name": "Any other device: online, after 10 to 300 ms",
+      "priority": 5,
+      "request": { "method": "GET", "urlPathPattern": "/devices/VT-[0-9]{8}/status" },
+      "response": {
+        "status": 200,
+        "delayDistribution": { "type": "uniform", "lower": 10, "upper": 300 },
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "status": "ONLINE" }
+      }
+    }
+  ]
+}

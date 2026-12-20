@@ -3,9 +3,11 @@ package com.lab.fleet.domain.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.lab.fleet.domain.event.DeviceStatusChanged;
 import com.lab.fleet.domain.event.SetpointChanged;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -115,6 +117,45 @@ class DeviceTest {
         device.changeSetpoint(DEFAULT, NOW.plusSeconds(30));
 
         assertThat(device.lastCommandAt()).contains(NOW.plusSeconds(30));
+    }
+
+    @Test
+    void shouldGoOfflineWhenTheGatewayReportsItAndSayWhatChanged() {
+        Device device = activated();
+
+        Optional<DeviceStatusChanged> event = device.updateStatus(DeviceStatus.OFFLINE, NOW);
+
+        assertThat(device.status()).isEqualTo(DeviceStatus.OFFLINE);
+        assertThat(event).contains(new DeviceStatusChanged(ID, DeviceStatus.ONLINE, DeviceStatus.OFFLINE, NOW));
+    }
+
+    @Test
+    void shouldComeBackOnlineWhenTheGatewayReportsIt() {
+        Device device = activated();
+        device.updateStatus(DeviceStatus.OFFLINE, NOW);
+
+        Optional<DeviceStatusChanged> event = device.updateStatus(DeviceStatus.ONLINE, NOW.plusSeconds(60));
+
+        assertThat(device.status()).isEqualTo(DeviceStatus.ONLINE);
+        assertThat(event)
+                .contains(new DeviceStatusChanged(ID, DeviceStatus.OFFLINE, DeviceStatus.ONLINE, NOW.plusSeconds(60)));
+    }
+
+    /** The synchronization asks every minute: an unchanged status is not news, and must not flood the outbox. */
+    @Test
+    void shouldProduceNoEventWhenTheStatusDoesNotChange() {
+        assertThat(activated().updateStatus(DeviceStatus.ONLINE, NOW)).isEmpty();
+    }
+
+    @Test
+    void shouldAcceptCommandsAgainOnceBackOnline() {
+        Device device = activated();
+        device.updateStatus(DeviceStatus.OFFLINE, NOW);
+        device.updateStatus(DeviceStatus.ONLINE, NOW.plusSeconds(60));
+
+        device.changeSetpoint(WARMER, NOW.plusSeconds(61));
+
+        assertThat(device.setpoint()).isEqualTo(WARMER);
     }
 
     private static Device activated() {

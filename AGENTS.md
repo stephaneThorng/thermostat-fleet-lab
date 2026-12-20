@@ -79,9 +79,12 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 - `$M/shared/outbox`: `Outbox` (where contexts append their events, with the request's trace), `OutboxMessage`,
   `OutboxMessageRepository`, `OutboxRelay` and its scheduler, the `lab.events` exchange.
 - `$T/architecture/ArchitectureTest.java`: the architecture rules.
-- `$T/TestcontainersConfiguration.java`: MariaDB and RabbitMQ for integration tests and `spring-boot:test-run`.
-- `$T/IntegrationTest.java`: the annotation of every integration test (one shared context, scheduled relay off).
+- `$T/TestcontainersConfiguration.java`: MariaDB, RabbitMQ and the gateway simulator for integration tests and
+  `spring-boot:test-run`.
+- `$T/IntegrationTest.java`: the annotation of every integration test (one shared context, scheduled relay and status
+  synchronization off).
 - `src/main/resources/db/migration`: Flyway migrations (`V<n>__<description>.sql`).
+- `gateway-simulator/`: WireMock mappings of the simulated thermostat gateway, used by the tests and the Compose file.
 
 ## How the conventions are enforced here
 | Rule | Mechanism |
@@ -93,6 +96,8 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 | OPER-004 (trace kept across the outbox) | `InstallationControllerTest` (request → outbox), `OutboxRelayTest` (outbox → message), `InstallationCompletedListenerTest` (message → logs) |
 | PRAC-016 (idempotent consumer), dead letter queue | `InstallationCompletedListenerTest` |
 | The `InstallationCompleted` contract between the two contexts | `InstallationToFleetTest` (end to end) |
+| US5: one status synchronization per minute across instances (ShedLock) | `DeviceStatusSyncSchedulerTest` |
+| OPER-001 on the gateway (timeouts, circuit breaker) | `HttpDeviceGatewayTest`, against the WireMock simulator |
 | JAVA-009 (no `now()` without `Clock`) | `ArchitectureTest.timeShouldComeFromAnInjectedClock` |
 | JAVA-008 (constructor injection) | `ArchitectureTest.NO_CLASSES_SHOULD_USE_FIELD_INJECTION` |
 | JAVA-010 | Spotless (`spotless:check` in `verify`) |

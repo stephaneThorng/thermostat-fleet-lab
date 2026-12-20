@@ -9,8 +9,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
 /**
- * One Spring context for the integration tests, against real MariaDB and RabbitMQ. The scheduled outbox relay is off:
- * tests that need it call OutboxRelay themselves, so it never takes a message from under another test. Tracing is on, as
+ * One Spring context for the integration tests, against real MariaDB, RabbitMQ and gateway simulator. The scheduled
+ * outbox relay and status synchronization are off: tests that need them call them, so that they never take a message
+ * or change a device from under another test. Tracing is on, as
  * in production (Spring Boot turns it off in tests by default), so that tests see the traceId the logs carry.
  */
 @Target(ElementType.TYPE)
@@ -19,5 +20,5 @@ import org.springframework.context.annotation.Import;
 @AutoConfigureTracing
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "lab.outbox.relay.enabled=false")
+        properties = {"lab.outbox.relay.enabled=false", "lab.fleet.status-sync.cron=-"})
 public @interface IntegrationTest {}

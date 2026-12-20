@@ -13,7 +13,10 @@ import com.lab.fleet.domain.model.Temperature;
 import com.lab.fleet.domain.port.DeviceRepositoryPort;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,6 +115,27 @@ class JpaDeviceRepositoryTest {
             status.setRollbackOnly();
         });
         assertThat(repository.findById(device.id()).orElseThrow().setpoint()).isEqualTo(COOLER);
+    }
+
+    /** Random UUIDs, as in production: the batches follow the database's order and miss or repeat no device. */
+    @Test
+    void shouldGoThroughTheWholeFleetBatchByBatch() {
+        List<Device> fleet = IntStream.rangeClosed(1, 5)
+                .mapToObj(number -> activated(new SerialNumber("VT-%08d".formatted(number))))
+                .toList();
+        fleet.forEach(repository::save);
+
+        List<DeviceId> read = new ArrayList<>();
+        List<Device> batch = repository.findBatchAfter(null, 2);
+        while (!batch.isEmpty()) {
+            batch.forEach(device -> read.add(device.id()));
+            batch = repository.findBatchAfter(batch.getLast().id(), 2);
+        }
+
+        assertThat(read)
+                .hasSize(5)
+                .containsExactlyInAnyOrderElementsOf(
+                        fleet.stream().map(Device::id).toList());
     }
 
     private static Device activated(SerialNumber serialNumber) {

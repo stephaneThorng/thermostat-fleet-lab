@@ -1,5 +1,6 @@
 package com.lab.fleet.adapter.out.outbox;
 
+import com.lab.fleet.domain.event.DeviceStatusChanged;
 import com.lab.fleet.domain.event.FleetEvent;
 import com.lab.fleet.domain.event.SetpointChanged;
 import com.lab.fleet.domain.port.EventOutboxPort;
@@ -38,6 +39,13 @@ class FleetEventOutbox implements EventOutboxPort {
                         changed.deviceId().value(),
                         SetpointChangedPayload.EVENT_TYPE,
                         jsonMapper.writeValueAsString(SetpointChangedPayload.of(changed)),
+                        changed.changedAt());
+            case DeviceStatusChanged changed ->
+                outbox.append(
+                        AGGREGATE_TYPE,
+                        changed.deviceId().value(),
+                        DeviceStatusChangedPayload.EVENT_TYPE,
+                        jsonMapper.writeValueAsString(DeviceStatusChangedPayload.of(changed)),
                         changed.changedAt());
         }
     }

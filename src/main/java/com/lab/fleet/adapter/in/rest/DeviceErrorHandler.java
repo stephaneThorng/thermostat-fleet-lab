@@ -1,37 +1,98 @@
 package com.lab.fleet.adapter.in.rest;
 
 import com.lab.fleet.application.DeviceNotFound;
+import com.lab.fleet.domain.model.CommandTooSoon;
+import com.lab.fleet.domain.model.DeviceOffline;
+import com.lab.fleet.domain.model.FleetRuleViolation;
+import com.lab.fleet.domain.model.SerialNumberAlreadyInUse;
 import java.net.URI;
+import java.time.Clock;
+import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** The single translation of the Fleet context errors into Problem Details. */
+/**
+ * The single translation of the Fleet context errors into Problem Details. The switch over the sealed hierarchy has
+ * no default: a new business rule does not compile until it has its HTTP status.
+ */
 @RestControllerAdvice(assignableTypes = DeviceController.class)
 class DeviceErrorHandler {
 
     private static final Logger log = LoggerFactory.getLogger(DeviceErrorHandler.class);
 
+    private final Clock clock;
+
+    DeviceErrorHandler(Clock clock) {
+        this.clock = clock;
+    }
+
     @ExceptionHandler
-    ProblemDetail onNotFound(DeviceNotFound notFound) {
+    ResponseEntity<ProblemDetail> onRuleViolation(FleetRuleViolation violation) {
+        return switch (violation) {
+            case DeviceOffline offline -> {
+                log.atWarn()
+                        .addKeyValue("serialNumber", offline.serialNumber().value())
+                        .addKeyValue("reason", "device-offline")
+                        .log("command refused: device offline");
+                yield problem(HttpStatus.CONFLICT, "device-offline", offline.getMessage());
+            }
+            case CommandTooSoon tooSoon -> {
+                log.atInfo()
+                        .addKeyValue("serialNumber", tooSoon.serialNumber().value())
+                        .addKeyValue("reason", "command-too-soon")
+                        .log("command refused: less than 30 s after the previous one");
+                yield ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(HttpHeaders.RETRY_AFTER, String.valueOf(secondsUntil(tooSoon)))
+                        .body(problemDetail(HttpStatus.TOO_MANY_REQUESTS, "command-too-soon", tooSoon.getMessage()));
+            }
+            // Only raised by the InstallationCompleted listener, never through this controller: kept for
+            // exhaustiveness.
+            case SerialNumberAlreadyInUse alreadyInUse ->
+                problem(HttpStatus.CONFLICT, "serial-number-already-in-use", alreadyInUse.getMessage());
+        };
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> onNotFound(DeviceNotFound notFound) {
         log.atInfo()
-                .addKeyValue("serialNumber", notFound.serialNumber().value())
+                .addKeyValue("device.reference", notFound.reference())
                 .addKeyValue("reason", "device-not-found")
                 .log("device not found");
         return problem(HttpStatus.NOT_FOUND, "device-not-found", notFound.getMessage());
     }
 
-    /** A serial number refused by its value object. */
+    /** A value refused by a value object (serial number, setpoint), or a missing field. */
     @ExceptionHandler
-    ProblemDetail onInvalidRequest(IllegalArgumentException invalid) {
+    ResponseEntity<ProblemDetail> onInvalidRequest(IllegalArgumentException invalid) {
         return problem(HttpStatus.BAD_REQUEST, "invalid-request", invalid.getMessage());
     }
 
-    private static ProblemDetail problem(HttpStatus status, String code, @Nullable String detail) {
+    /** Two simultaneous commands on the same device: the second is refused rather than overwriting the first. */
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> onConcurrentUpdate(OptimisticLockingFailureException conflict) {
+        log.atWarn().addKeyValue("reason", "concurrent-update").log("device updated concurrently");
+        return problem(HttpStatus.CONFLICT, "concurrent-update", "The device was modified concurrently, retry");
+    }
+
+    /** Whole seconds, rounded up: a client that waits this long is never refused again for the same reason. */
+    private long secondsUntil(CommandTooSoon tooSoon) {
+        Duration wait = Duration.between(clock.instant(), tooSoon.nextCommandAllowedAt());
+        return Math.max(1, wait.plusNanos(999_999_999).toSeconds());
+    }
+
+    private static ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, @Nullable String detail) {
+        return ResponseEntity.status(status).body(problemDetail(status, code, detail));
+    }
+
+    private static ProblemDetail problemDetail(HttpStatus status, String code, @Nullable String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(URI.create("/problems/" + code));
         return problem;

@@ -1,6 +1,7 @@
 package com.lab.fleet.application;
 
 import com.lab.fleet.domain.model.Device;
+import com.lab.fleet.domain.model.DeviceId;
 import com.lab.fleet.domain.model.SerialNumber;
 import com.lab.fleet.domain.port.DeviceRepositoryPort;
 import java.util.HashMap;
@@ -23,6 +24,14 @@ final class InMemoryDeviceRepository implements DeviceRepositoryPort {
     }
 
     @Override
+    public Optional<Device> findById(DeviceId id) {
+        return devices.values().stream()
+                .filter(device -> device.id().equals(id))
+                .findFirst()
+                .map(InMemoryDeviceRepository::copyOf);
+    }
+
+    @Override
     public boolean existsBySerialNumber(SerialNumber serialNumber) {
         return devices.containsKey(serialNumber);
     }
@@ -38,6 +47,7 @@ final class InMemoryDeviceRepository implements DeviceRepositoryPort {
                 device.customerId(),
                 device.installationId(),
                 device.status(),
-                device.setpoint());
+                device.setpoint(),
+                device.lastCommandAt().orElse(null));
     }
 }

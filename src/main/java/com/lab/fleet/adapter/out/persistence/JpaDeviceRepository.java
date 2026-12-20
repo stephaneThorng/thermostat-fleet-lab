@@ -1,6 +1,7 @@
 package com.lab.fleet.adapter.out.persistence;
 
 import com.lab.fleet.domain.model.Device;
+import com.lab.fleet.domain.model.DeviceId;
 import com.lab.fleet.domain.model.SerialNumber;
 import com.lab.fleet.domain.port.DeviceRepositoryPort;
 import java.util.Optional;
@@ -16,13 +17,22 @@ class JpaDeviceRepository implements DeviceRepositoryPort {
         this.devices = devices;
     }
 
-    /** Flushed at once, as for installations: a conflict is raised here, before the use case logs its success. */
+    /**
+     * In the use case transaction, the entity is the one loaded by findById: its version is checked on write, so of two
+     * concurrent commands the second fails instead of overwriting the first. Flushed at once, as for installations: the
+     * conflict is raised here, before the use case logs its success.
+     */
     @Override
     public void save(Device device) {
         DeviceJpaEntity entity = devices.findById(device.id().value())
                 .map(existing -> existing.update(device))
                 .orElseGet(() -> DeviceJpaEntity.from(device));
         devices.saveAndFlush(entity);
+    }
+
+    @Override
+    public Optional<Device> findById(DeviceId id) {
+        return devices.findById(id.value()).map(DeviceJpaEntity::toDomain);
     }
 
     @Override

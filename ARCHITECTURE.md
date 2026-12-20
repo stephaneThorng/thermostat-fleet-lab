@@ -179,10 +179,25 @@ DLQ (the second installation would leave no trace to act on). What protects it: 
 (activation, duplicate, malformed message and business refusal to the DLQ, the refusal tried once).
 
 ### Debounce shared between instances
-*To be decided (US4): where the last command date is stored, and how the check survives two instances.*
+The rule "at most one command every 30 s per device" belongs to the aggregate: `Device.changeSetpoint` compares the
+time of the command with `lastCommandAt` and throws `CommandTooSoon` (429, with a `Retry-After` header). The date is a
+column of `device`, loaded with the aggregate: two instances share nothing but the database, so each sees the last
+command whichever instance handled it. Only an accepted command moves the date: a refused one does not extend the
+wait.
+Discarded: a map in memory (each instance would have its own, so the second instance would accept the command), and
+Redis with a 30 s key (`SET NX EX 30`: a fit for the rule, but one more component to run, and the date would no
+longer be written in the same transaction as the setpoint). What protects it: `DeviceTest` (the rule),
+`ChangeSetpointUseCaseTest` (two use case instances sharing one repository), `DeviceControllerTest` (429 over HTTP).
 
 ### Concurrency on the same device
-*To be decided (US4): optimistic locking with `@Version`, and what the losing client receives.*
+Two commands arriving at the same time on two instances both read the old `lastCommandAt`, so both pass the debounce.
+`@Version` on `DeviceJpaEntity` settles it: the second write fails (`OptimisticLockingFailureException`, raised in
+`save` since it flushes) and its transaction rolls back, setpoint and outbox event included. The client receives 409
+`concurrent-update` and may retry; it then meets the debounce (429). No command is lost silently, and no two
+`SetpointChanged` are published for one accepted change.
+Discarded: a pessimistic lock (`SELECT ... FOR UPDATE`: every command would wait for the previous one, for a conflict
+that is rare), and translating the conflict into 429 (the client would not know that its command was not applied
+because of another one). What protects it: `JpaDeviceRepositoryTest.shouldRefuseToOverwriteAConcurrentCommand...`.
 
 ### Scheduled task on two instances
 *To be decided (US5): ShedLock, lock duration.*

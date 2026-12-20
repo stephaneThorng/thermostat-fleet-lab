@@ -1,17 +1,28 @@
 package com.lab.fleet.application;
 
+import com.lab.fleet.domain.model.DeviceId;
 import com.lab.fleet.domain.model.SerialNumber;
 
+/** No device answers to this reference: a serial number (support lookup) or a device id (commands). */
 public final class DeviceNotFound extends RuntimeException {
 
-    private final SerialNumber serialNumber;
+    private final String reference;
 
     public DeviceNotFound(SerialNumber serialNumber) {
-        super("no device with serial number " + serialNumber.value());
-        this.serialNumber = serialNumber;
+        this(serialNumber.value());
     }
 
-    public SerialNumber serialNumber() {
-        return serialNumber;
+    public DeviceNotFound(DeviceId deviceId) {
+        this(deviceId.value().toString());
+    }
+
+    private DeviceNotFound(String reference) {
+        super("no device " + reference);
+        this.reference = reference;
+    }
+
+    /** The serial number or the device id that was looked up, as given. */
+    public String reference() {
+        return reference;
     }
 }

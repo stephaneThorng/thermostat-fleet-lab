@@ -14,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -39,6 +40,9 @@ class DeviceJpaEntity {
 
     private BigDecimal setpoint;
 
+    /** Empty until the first command; read by the debounce on every instance (US4). */
+    private @Nullable Instant lastCommandAt;
+
     /** Optimistic locking: of two transactions changing the same device, the second fails (US4). */
     @Version
     private @Nullable Long version;
@@ -53,16 +57,18 @@ class DeviceJpaEntity {
         this.installationId = device.installationId().value();
         this.status = device.status();
         this.setpoint = device.setpoint().value();
+        this.lastCommandAt = device.lastCommandAt().orElse(null);
     }
 
     static DeviceJpaEntity from(Device device) {
         return new DeviceJpaEntity(device);
     }
 
-    /** What changes during the life of a device: its status (US5) and its setpoint (US4). */
+    /** What changes during the life of a device: its status (US5), its setpoint and its last command (US4). */
     DeviceJpaEntity update(Device device) {
         this.status = device.status();
         this.setpoint = device.setpoint().value();
+        this.lastCommandAt = device.lastCommandAt().orElse(null);
         return this;
     }
 
@@ -73,6 +79,7 @@ class DeviceJpaEntity {
                 new CustomerId(customerId),
                 new InstallationId(installationId),
                 status,
-                new Temperature(setpoint));
+                new Temperature(setpoint),
+                lastCommandAt);
     }
 }

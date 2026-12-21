@@ -293,3 +293,18 @@ Discarded: a Maven build inside the image (the brief wants only the jar in it, a
 tests), and `latest` as a tag. Exercised for real: a restart of `app-1` under continuous load through HAProxy, 1,393
 requests, all 200; two setpoint commands, one per instance, the second one refused (429); one status synchronization
 per minute, on one instance.
+
+### Business metrics: counted from the events, no identifier as a tag
+The outbox already sees every business event: `Outbox` counts each one by type once its transaction commits
+(`lab_events_total{type}`: installations completed are `InstallationCompleted`, setpoints changed are
+`SetpointChanged`), so no use case carries metric code and a rolled back change is not counted. The refusals a support
+call asks about are counted where they become an HTTP answer, by reason (`lab_setpoint_commands_refused_total{reason}`:
+`command-too-soon`, `device-offline`). The outbox reports its backlog at every scrape: `lab_outbox_pending_messages`
+and `lab_outbox_oldest_pending_age_seconds`, the one the alert watches (pending for more than 2 minutes). Tags hold
+types and reasons only, never a device or customer id: each value of a tag is one more time series, and ids are what
+the logs are for. Each instance counts what it did, so Grafana sums the counters across instances; both instances
+read the same outbox table, so Grafana takes the max of the backlog, not the sum.
+Discarded: a counter in each use case (metric code in the application layer, and counted even when the transaction
+rolls back afterwards), and a count of the pending messages kept in memory (wrong as soon as the other instance
+publishes). What protects it: `OutboxMetricsTest` (counted after the commit only, backlog and its age),
+`DeviceControllerTest` (refusals by reason).

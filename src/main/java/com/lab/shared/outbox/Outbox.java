@@ -1,5 +1,7 @@
 package com.lab.shared.outbox;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
@@ -11,6 +13,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Where the contexts write their events. Each message keeps the trace of the request that produced it: the relay
@@ -24,11 +28,14 @@ public class Outbox {
     private final OutboxMessageRepository repository;
     private final Tracer tracer;
     private final Propagator propagator;
+    private final MeterRegistry meterRegistry;
 
-    public Outbox(OutboxMessageRepository repository, Tracer tracer, Propagator propagator) {
+    public Outbox(
+            OutboxMessageRepository repository, Tracer tracer, Propagator propagator, MeterRegistry meterRegistry) {
         this.repository = repository;
         this.tracer = tracer;
         this.propagator = propagator;
+        this.meterRegistry = meterRegistry;
     }
 
     /** MANDATORY: written in the transaction of the aggregate that produced the event, or not at all (ARCH-011). */
@@ -36,6 +43,24 @@ public class Outbox {
     public void append(String aggregateType, UUID aggregateId, String eventType, String payload, Instant occurredAt) {
         repository.save(OutboxMessage.pending(
                 aggregateType, aggregateId, eventType, payload, occurredAt, currentTraceParent()));
+        countOnceCommitted(eventType);
+    }
+
+    /**
+     * The business metric of every context in one place: installations completed, setpoints changed... are the events
+     * of that type. Counted after the commit, so that a rolled back change is not counted.
+     */
+    private void countOnceCommitted(String eventType) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                Counter.builder("lab.events")
+                        .description("Business events recorded, by type, once their transaction committed")
+                        .tag("type", eventType)
+                        .register(meterRegistry)
+                        .increment();
+            }
+        });
     }
 
     private @Nullable String currentTraceParent() {

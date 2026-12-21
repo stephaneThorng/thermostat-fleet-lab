@@ -1,7 +1,9 @@
 package com.lab.shared.outbox;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,4 +25,11 @@ public interface OutboxMessageRepository extends JpaRepository<OutboxMessage, UU
                     LIMIT :limit
                     FOR UPDATE SKIP LOCKED""", nativeQuery = true)
     List<OutboxMessage> lockPendingBatch(@Param("limit") int limit);
+
+    /** For the metrics: both read the idx_outbox_message_pending index, cheap at every scrape. */
+    long countByPublishedAtIsNull();
+
+    @Query("SELECT MIN(m.occurredAt) FROM OutboxMessage m WHERE m.publishedAt IS NULL")
+    @Nullable
+    Instant oldestPendingOccurredAt();
 }

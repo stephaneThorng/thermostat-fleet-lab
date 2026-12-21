@@ -11,6 +11,7 @@ import com.lab.fleet.domain.model.InstallationId;
 import com.lab.fleet.domain.model.SerialNumber;
 import com.lab.fleet.domain.model.Temperature;
 import com.lab.fleet.domain.port.DeviceRepositoryPort;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
@@ -45,6 +46,9 @@ class DeviceControllerTest {
 
     @Autowired
     private JsonMapper jsonMapper;
+
+    @Autowired
+    private MeterRegistry registry;
 
     private RestClient http;
 
@@ -143,6 +147,7 @@ class DeviceControllerTest {
     void shouldRefuseASecondCommandWithin30SecondsAndSayWhenToRetry() {
         Device device = saved(DeviceStatus.ONLINE);
         putSetpoint(device, "21.5");
+        double refusedBefore = refusals("command-too-soon");
 
         ResponseEntity<String> response = putSetpoint(device, "20.0");
 
@@ -150,16 +155,19 @@ class DeviceControllerTest {
         assertThat(typeOf(response)).isEqualTo("/problems/command-too-soon");
         assertThat(Long.parseLong(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)))
                 .isBetween(1L, 30L);
+        assertThat(refusals("command-too-soon")).isEqualTo(refusedBefore + 1);
     }
 
     @Test
     void shouldRefuseACommandOnAnOfflineDevice() {
         Device device = saved(DeviceStatus.OFFLINE);
+        double refusedBefore = refusals("device-offline");
 
         ResponseEntity<String> response = putSetpoint(device, "21.5");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(typeOf(response)).isEqualTo("/problems/device-offline");
+        assertThat(refusals("device-offline")).isEqualTo(refusedBefore + 1);
     }
 
     @Test
@@ -218,5 +226,13 @@ class DeviceControllerTest {
 
     private ResponseEntity<String> get(String path) {
         return http.get().uri(path).retrieve().toEntity(String.class);
+    }
+
+    /** The metric that tells in Grafana whether refusals are an isolated case or a general one. */
+    private double refusals(String reason) {
+        var counter = registry.find("lab.setpoint.commands.refused")
+                .tag("reason", reason)
+                .counter();
+        return counter == null ? 0 : counter.count();
     }
 }

@@ -5,6 +5,8 @@ import com.lab.fleet.domain.model.CommandTooSoon;
 import com.lab.fleet.domain.model.DeviceOffline;
 import com.lab.fleet.domain.model.FleetRuleViolation;
 import com.lab.fleet.domain.model.SerialNumberAlreadyInUse;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -34,9 +36,11 @@ class DeviceErrorHandler {
     private static final Logger log = LoggerFactory.getLogger(DeviceErrorHandler.class);
 
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
-    DeviceErrorHandler(Clock clock) {
+    DeviceErrorHandler(Clock clock, MeterRegistry meterRegistry) {
         this.clock = clock;
+        this.meterRegistry = meterRegistry;
     }
 
     @ExceptionHandler
@@ -47,6 +51,7 @@ class DeviceErrorHandler {
                         .addKeyValue("serialNumber", offline.serialNumber().value())
                         .addKeyValue("reason", "device-offline")
                         .log("command refused: device offline");
+                countRefusal("device-offline");
                 yield problem(HttpStatus.CONFLICT, "device-offline", offline.getMessage());
             }
             case CommandTooSoon tooSoon -> {
@@ -54,6 +59,7 @@ class DeviceErrorHandler {
                         .addKeyValue("serialNumber", tooSoon.serialNumber().value())
                         .addKeyValue("reason", "command-too-soon")
                         .log("command refused: less than 30 s after the previous one");
+                countRefusal("command-too-soon");
                 yield ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                         .header(HttpHeaders.RETRY_AFTER, String.valueOf(secondsUntil(tooSoon)))
                         .body(problemDetail(HttpStatus.TOO_MANY_REQUESTS, "command-too-soon", tooSoon.getMessage()));
@@ -94,6 +100,15 @@ class DeviceErrorHandler {
     ResponseEntity<ProblemDetail> onConcurrentUpdate(OptimisticLockingFailureException conflict) {
         log.atWarn().addKeyValue("reason", "concurrent-update").log("device updated concurrently");
         return problem(HttpStatus.CONFLICT, "concurrent-update", "The device was modified concurrently, retry");
+    }
+
+    /** The logs say which device was refused; the metric says whether it is an isolated case or a general one. */
+    private void countRefusal(String reason) {
+        Counter.builder("lab.setpoint.commands.refused")
+                .description("Setpoint commands refused by a business rule, by reason")
+                .tag("reason", reason)
+                .register(meterRegistry)
+                .increment();
     }
 
     /** Whole seconds, rounded up: a client that waits this long is never refused again for the same reason. */

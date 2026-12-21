@@ -6,11 +6,15 @@ import com.lab.installation.domain.model.InstallationId;
 import com.lab.installation.domain.port.EventOutboxPort;
 import com.lab.installation.domain.port.InstallationRepositoryPort;
 import java.time.Clock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CancelInstallationUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(CancelInstallationUseCase.class);
     private final InstallationRepositoryPort installationRepository;
     private final EventOutboxPort eventOutbox;
     private final Clock clock;
@@ -30,5 +34,9 @@ public class CancelInstallationUseCase {
         InstallationCancelled cancelled = installation.cancel(clock.instant());
         this.installationRepository.save(installation);
         this.eventOutbox.append(cancelled);
+        log.atInfo()
+                .addKeyValue("installation.id", installationId.value())
+                .addKeyValue("serialNumber", installation.serialNumber().value())
+                .log("installation cancelled");
     }
 }

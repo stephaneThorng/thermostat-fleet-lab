@@ -79,6 +79,13 @@ management:
     health:
       probes:
         enabled: true
+      # The name and status of each component (db, rabbit...), so that a DOWN says what is down; their details
+      # (versions, addresses) stay hidden.
+      show-components: always
+      group:
+        readiness:
+          # Shows that HAProxy's check depends on this instance only, not on MariaDB or RabbitMQ that both share.
+          show-components: always
   tracing:
     sampling:
       probability: 1.0

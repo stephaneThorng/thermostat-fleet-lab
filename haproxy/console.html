@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lab console</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #1d2330; }
+  header { padding: 12px 20px; background: #1d2330; color: #fff; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  header a { color: #9cc3ff; }
+  main { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(380px, 1fr); gap: 16px; padding: 16px 20px; }
+  section { background: #fff; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; box-shadow: 0 1px 2px #0002; }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  label { display: grid; grid-template-columns: 120px 1fr; gap: 8px; align-items: center; margin: 4px 0; }
+  input { padding: 4px 6px; border: 1px solid #c5cad3; border-radius: 4px; font: inherit; }
+  button { margin: 6px 6px 0 0; padding: 5px 10px; border: 0; border-radius: 4px; background: #2f6fde; color: #fff; cursor: pointer; }
+  button.secondary { background: #e4e8ef; color: #1d2330; }
+  .hint { color: #5d6675; font-size: 12px; margin: 4px 0 0; }
+  #log { position: sticky; top: 16px; max-height: calc(100vh - 100px); overflow: auto; }
+  .call { border-left: 4px solid #999; padding: 6px 10px; margin-bottom: 10px; background: #fafbfc; }
+  .call.ok { border-color: #2e9d5b; } .call.client { border-color: #e0a100; } .call.server { border-color: #d64545; }
+  .call .line { font-family: ui-monospace, monospace; font-size: 12px; }
+  .call pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lab console</h1>
+  <span>Send to:
+    <label style="display:inline"><input type="radio" name="target" value="" checked> HAProxy (round robin)</label>
+    <label style="display:inline"><input type="radio" name="target" value="/app-1"> app-1 only</label>
+    <label style="display:inline"><input type="radio" name="target" value="/app-2"> app-2 only</label>
+  </span>
+  <a href="http://localhost:8404/stats" target="_blank">HAProxy stats</a>
+  <a href="http://localhost:15672" target="_blank">RabbitMQ</a>
+  <a href="http://localhost:8089/__admin/mappings" target="_blank">Gateway mappings</a>
+</header>
+<main>
+<div>
+  <section>
+    <h2>1. Schedule an installation</h2>
+    <label>Customer id <input id="customerId"></label>
+    <label>Street <input id="street" value="12 rue des Lilas"></label>
+    <label>Postal code <input id="postalCode" value="75011"></label>
+    <label>City <input id="city" value="Paris"></label>
+    <label>Serial number <input id="serialNumber"></label>
+    <label>Scheduled at <input id="scheduledAt"></label>
+    <button onclick="schedule()">POST /installations</button>
+    <button class="secondary" onclick="newCustomerAndDevice()">New customer and serial number</button>
+    <p class="hint">Last digit of the serial number, for the gateway: 0 offline, 8 too slow, 9 error, others online.</p>
+  </section>
+  <section>
+    <h2>2. Complete or cancel it</h2>
+    <label>Installation id <input id="installationId"></label>
+    <button onclick="call('POST', `/installations/${v('installationId')}/complete`)">Complete</button>
+    <button onclick="call('POST', `/installations/${v('installationId')}/cancel`)">Cancel</button>
+    <p class="hint">Completing creates the device in Fleet a few seconds later: outbox, then RabbitMQ.</p>
+  </section>
+  <section>
+    <h2>3. The device</h2>
+    <button onclick="findBySerialNumber()">GET /devices/by-serial-number/{serial number}</button>
+    <label>Device id <input id="deviceId"></label>
+    <button onclick="call('GET', `/devices/${v('deviceId')}`)">GET /devices/{id}</button>
+    <label>Setpoint (°C) <input id="setpoint" type="number" step="0.5" value="21"></label>
+    <button onclick="changeSetpoint()">PUT /devices/{id}/setpoint</button>
+    <button class="secondary" onclick="debounceAcrossInstances()">Debounce: app-1 then app-2</button>
+    <p class="hint">Allowed range 7 to 28 °C, one command every 30 s per device, on all instances.</p>
+  </section>
+  <section>
+    <h2>4. The customer's devices (read model)</h2>
+    <button onclick="call('GET', `/customers/${v('customerId')}/devices`)">GET /customers/{id}/devices</button>
+  </section>
+  <section>
+    <h2>Health</h2>
+    <button class="secondary" onclick="call('GET', '/actuator/health')">Overall health</button>
+    <button class="secondary" onclick="call('GET', '/actuator/health/readiness')">Readiness (HAProxy's check)</button>
+  </section>
+</div>
+<div id="log"><section><h2>Responses, newest first</h2><div id="calls"></div></section></div>
+</main>
+<script>
+  const v = id => document.getElementById(id).value.trim();
+  const set = (id, value) => { if (value !== undefined && value !== null) document.getElementById(id).value = value; };
+  const target = () => document.querySelector('input[name=target]:checked').value;
+
+  async function call(method, path, body, via = target()) {
+    const started = performance.now();
+    let status = 0, servedBy = '-', json = null, text;
+    try {
+      const response = await fetch(via + path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      status = response.status;
+      servedBy = response.headers.get('X-Served-By') || '-';
+      text = await response.text();
+      try { json = text ? JSON.parse(text) : null; text = json ? JSON.stringify(json, null, 2) : ''; } catch { /* not JSON */ }
+    } catch (failure) {
+      text = String(failure);
+    }
+    show(method, via + path, status, servedBy, Math.round(performance.now() - started), text);
+    return { status, json };
+  }
+
+  function show(method, path, status, servedBy, millis, text) {
+    const entry = document.createElement('div');
+    entry.className = 'call ' + (status >= 200 && status < 300 ? 'ok' : status >= 500 || status === 0 ? 'server' : 'client');
+    const line = document.createElement('div');
+    line.className = 'line';
+    line.textContent = `${new Date().toLocaleTimeString()}  ${method} ${path}  →  ${status || 'no answer'}  by ${servedBy}  in ${millis} ms`;
+    const pre = document.createElement('pre');
+    pre.textContent = text;
+    entry.append(line, pre);
+    document.getElementById('calls').prepend(entry);
+  }
+
+  async function schedule() {
+    const { json } = await call('POST', '/installations', {
+      customerId: v('customerId'), street: v('street'), postalCode: v('postalCode'), city: v('city'),
+      serialNumber: v('serialNumber'), scheduledAt: v('scheduledAt'),
+    });
+    set('installationId', json?.id);
+  }
+
+  async function findBySerialNumber() {
+    const { json } = await call('GET', `/devices/by-serial-number/${v('serialNumber')}`);
+    set('deviceId', json?.id);
+  }
+
+  const setpointBody = () => ({ setpoint: Number(v('setpoint')) });
+
+  function changeSetpoint() {
+    return call('PUT', `/devices/${v('deviceId')}/setpoint`, setpointBody());
+  }
+
+  async function debounceAcrossInstances() {
+    await call('PUT', `/devices/${v('deviceId')}/setpoint`, setpointBody(), '/app-1');
+    await call('PUT', `/devices/${v('deviceId')}/setpoint`, setpointBody(), '/app-2');
+  }
+
+  function newCustomerAndDevice() {
+    set('customerId', crypto.randomUUID());
+    const digits = String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
+    set('serialNumber', `VT-${digits}${1 + Math.floor(Math.random() * 7)}`);
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    set('scheduledAt', tomorrow.toISOString().slice(0, 11) + '09:00:00Z');
+    set('installationId', '');
+    set('deviceId', '');
+  }
+
+  newCustomerAndDevice();
+</script>
+</body>
+</html>

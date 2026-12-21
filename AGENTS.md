@@ -89,7 +89,8 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 - `$T/IntegrationTest.java`: the annotation of every integration test (one shared context, scheduled relay and status
   synchronization off).
 - `src/main/resources/db/migration`: Flyway migrations (`V<n>__<description>.sql`).
-- `Dockerfile`, `compose.yaml`, `haproxy/haproxy.cfg`: the image and the lab's environment.
+- `Dockerfile`, `compose.yaml`, `haproxy/haproxy.cfg`: the image and the lab's environment; `haproxy/console.html`: a page
+  to call the API from a browser (http://localhost:8080/console), served by HAProxy, not by the application.
 - `gateway-simulator/`: WireMock mappings of the simulated thermostat gateway, used by the tests and the Compose file.
 
 ## How the conventions are enforced here

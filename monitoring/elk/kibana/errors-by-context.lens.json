@@ -1,0 +1,90 @@
+{
+  "attributes": {
+    "title": "Errors and warnings by context",
+    "visualizationType": "lnsXY",
+    "state": {
+      "datasourceStates": {
+        "formBased": {
+          "layers": {
+            "layer1": {
+              "columns": {
+                "time": {
+                  "label": "@timestamp",
+                  "dataType": "date",
+                  "operationType": "date_histogram",
+                  "sourceField": "@timestamp",
+                  "isBucketed": true,
+                  "scale": "interval",
+                  "params": {
+                    "interval": "auto"
+                  }
+                },
+                "context": {
+                  "label": "Context",
+                  "dataType": "string",
+                  "operationType": "terms",
+                  "sourceField": "lab.context",
+                  "isBucketed": true,
+                  "scale": "ordinal",
+                  "params": {
+                    "size": 5,
+                    "orderBy": {
+                      "type": "column",
+                      "columnId": "count"
+                    },
+                    "orderDirection": "desc"
+                  }
+                },
+                "count": {
+                  "label": "Errors and warnings",
+                  "dataType": "number",
+                  "operationType": "count",
+                  "sourceField": "___records___",
+                  "isBucketed": false,
+                  "scale": "ratio"
+                }
+              },
+              "columnOrder": [
+                "context",
+                "time",
+                "count"
+              ],
+              "incompleteColumns": {}
+            }
+          }
+        }
+      },
+      "visualization": {
+        "legend": {
+          "isVisible": true,
+          "position": "right"
+        },
+        "preferredSeriesType": "bar_stacked",
+        "layers": [
+          {
+            "layerId": "layer1",
+            "layerType": "data",
+            "seriesType": "bar_stacked",
+            "xAccessor": "time",
+            "splitAccessor": "context",
+            "accessors": [
+              "count"
+            ]
+          }
+        ]
+      },
+      "query": {
+        "query": "log.level : (\"ERROR\" or \"WARN\")",
+        "language": "kuery"
+      },
+      "filters": []
+    }
+  },
+  "references": [
+    {
+      "name": "indexpattern-datasource-layer-layer1",
+      "type": "index-pattern",
+      "id": "lab-logs"
+    }
+  ]
+}

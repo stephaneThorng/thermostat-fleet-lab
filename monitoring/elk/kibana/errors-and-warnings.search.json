@@ -1,0 +1,30 @@
+{
+  "attributes": {
+    "title": "Errors and warnings",
+    "description": "ERROR: an action is required. WARN: an anomaly the application handled.",
+    "columns": [
+      "service.node.name",
+      "log.level",
+      "lab.context",
+      "message",
+      "serialNumber",
+      "traceId"
+    ],
+    "sort": [
+      [
+        "@timestamp",
+        "desc"
+      ]
+    ],
+    "kibanaSavedObjectMeta": {
+      "searchSourceJSON": "{\"query\": {\"query\": \"log.level : (\\\"ERROR\\\" or \\\"WARN\\\")\", \"language\": \"kuery\"}, \"filter\": [], \"indexRefName\": \"kibanaSavedObjectMeta.searchSourceJSON.index\"}"
+    }
+  },
+  "references": [
+    {
+      "name": "kibanaSavedObjectMeta.searchSourceJSON.index",
+      "type": "index-pattern",
+      "id": "lab-logs"
+    }
+  ]
+}

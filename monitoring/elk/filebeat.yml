@@ -1,0 +1,35 @@
+# Filebeat reads the logs Docker keeps for app-1 and app-2 (json-file driver) and sends them to Elasticsearch. It runs
+# in its own container: the application only writes to its console.
+filebeat.autodiscover:
+  providers:
+    - type: docker
+      templates:
+        # Only the application: its lines are ECS JSON. The other containers have their own consoles.
+        - condition:
+            regexp:
+              docker.container.labels.com.docker.compose.service: "^app-[0-9]+$"
+          config:
+            - type: filestream
+              id: lab-${data.docker.container.id}
+              paths:
+                - /var/lib/docker/containers/${data.docker.container.id}/*.log
+              parsers:
+                # Docker wraps each line in its own JSON; then the line itself is the application's ECS JSON.
+                - container: ~
+                - ndjson:
+                    target: ""
+                    overwrite_keys: true
+                    expand_keys: true
+                    add_error_key: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  # The lab uses the superuser; in production, a user that may only write the logs.
+  username: elastic
+  password: ${ELASTIC_PASSWORD}
+
+# Logs are deleted after 7 days: a new index every day (or 10 GB), each one deleted 7 days after its rollover.
+setup.ilm.enabled: true
+setup.ilm.policy_name: lab-logs-7-days
+setup.ilm.policy_file: /usr/share/filebeat/lab-logs-ilm-policy.json
+setup.ilm.overwrite: true

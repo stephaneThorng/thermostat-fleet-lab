@@ -1,0 +1,33 @@
+{
+  "rule_type_id": ".es-query",
+  "name": "More than 10 errors in 5 minutes",
+  "consumer": "stackAlerts",
+  "schedule": {
+    "interval": "1m"
+  },
+  "tags": [
+    "lab"
+  ],
+  "actions": [],
+  "params": {
+    "searchType": "searchSource",
+    "searchConfiguration": {
+      "query": {
+        "query": "log.level : \"ERROR\"",
+        "language": "kuery"
+      },
+      "index": "lab-logs"
+    },
+    "timeField": "@timestamp",
+    "timeWindowSize": 5,
+    "timeWindowUnit": "m",
+    "threshold": [
+      10
+    ],
+    "thresholdComparator": ">",
+    "size": 100,
+    "aggType": "count",
+    "groupBy": "all",
+    "excludeHitsFromPreviousRun": false
+  }
+}

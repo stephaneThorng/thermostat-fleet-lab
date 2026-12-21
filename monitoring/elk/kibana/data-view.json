@@ -1,0 +1,17 @@
+{
+  "override": true,
+  "data_view": {
+    "id": "lab-logs",
+    "name": "Lab logs",
+    "title": "filebeat-*",
+    "timeFieldName": "@timestamp",
+    "runtimeFieldMap": {
+      "lab.context": {
+        "type": "keyword",
+        "script": {
+          "source": "String logger = doc['log.logger'].size() == 0 ? '' : doc['log.logger'].value; if (logger.startsWith('com.lab.fleet')) { emit('fleet'); } else if (logger.startsWith('com.lab.installation')) { emit('installation'); } else if (logger.startsWith('com.lab.shared')) { emit('shared'); } else { emit('framework'); }"
+        }
+      }
+    }
+  }
+}

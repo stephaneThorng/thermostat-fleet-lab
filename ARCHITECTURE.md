@@ -323,3 +323,19 @@ Discarded: building the dashboard by hand in the UI (lost with the container, an
 computed in the application. What protects it: `PrometheusEndpointTest` (histogram, route without id),
 `OutboxMetricsTest` and `DeviceErrorHandlerTest` (counters from startup). Exercised for real: the DLQ alert fired
 for a malformed message.
+
+### Logs: Filebeat reads the containers, Kibana is prepared by a script
+The application only writes ECS JSON to its console. Docker keeps it in a JSON file per container (`json-file`
+driver, rotated at 3 × 10 MB: Docker Desktop's default driver, `local`, is not meant to be read by another tool), and
+Filebeat, in its own container, finds app-1 and app-2 through Docker's API (autodiscover on the Compose service label)
+and sends each line to Elasticsearch as the structured document it already is: `serialNumber`, `reason`, `traceId`
+and `service.node.name` are searchable fields. Logs are deleted 7 days after their daily index rolls over (ILM policy
+`lab-logs-7-days`). Elasticsearch runs with security on and TLS off: one machine, passwords in `.env`. Two one-shot
+containers prepare the rest, in order (`service_completed_successfully`): the password Kibana connects with, then
+Kibana's objects from `monitoring/elk/kibana`, the same at every start: the data view (with `lab.context`, the bounded
+context computed from the logger's package), the "Device history" search by serial number, the "Errors by context"
+dashboard and the rule "More than 10 errors in 5 minutes".
+Discarded: Filebeat or a log appender inside the application image (the brief wants them apart, and a logging
+pipeline down must not slow the application), and Kibana objects created by hand (lost with the volume, and not
+reviewable). Exercised for real: a device's history across both instances, found by its serial number; the context
+of every line; the 7 day policy on the data stream; the rule runs (it has not fired: nothing logs at ERROR yet).

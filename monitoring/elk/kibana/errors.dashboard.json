@@ -1,0 +1,24 @@
+{
+  "attributes": {
+    "title": "Errors by context",
+    "description": "Which context fails, and the lines behind it.",
+    "panelsJSON": "[{\"type\": \"lens\", \"gridData\": {\"x\": 0, \"y\": 0, \"w\": 48, \"h\": 14, \"i\": \"1\"}, \"panelIndex\": \"1\", \"embeddableConfig\": {}, \"panelRefName\": \"panel_1\"}, {\"type\": \"search\", \"gridData\": {\"x\": 0, \"y\": 14, \"w\": 48, \"h\": 20, \"i\": \"2\"}, \"panelIndex\": \"2\", \"embeddableConfig\": {}, \"panelRefName\": \"panel_2\"}]",
+    "optionsJSON": "{\"useMargins\": true, \"hidePanelTitles\": false}",
+    "timeRestore": false,
+    "kibanaSavedObjectMeta": {
+      "searchSourceJSON": "{\"query\": {\"query\": \"\", \"language\": \"kuery\"}, \"filter\": []}"
+    }
+  },
+  "references": [
+    {
+      "name": "panel_1",
+      "type": "lens",
+      "id": "errors-by-context"
+    },
+    {
+      "name": "panel_2",
+      "type": "search",
+      "id": "errors-and-warnings"
+    }
+  ]
+}

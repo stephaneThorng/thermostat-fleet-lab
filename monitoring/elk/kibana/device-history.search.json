@@ -1,0 +1,30 @@
+{
+  "attributes": {
+    "title": "Device history",
+    "description": "Everything that happened to one device: replace the serial number in the query. A line without the serial number (the relay, a listener) is found from the traceId of a line of this list.",
+    "columns": [
+      "service.node.name",
+      "log.level",
+      "lab.context",
+      "message",
+      "reason",
+      "traceId"
+    ],
+    "sort": [
+      [
+        "@timestamp",
+        "desc"
+      ]
+    ],
+    "kibanaSavedObjectMeta": {
+      "searchSourceJSON": "{\"query\": {\"query\": \"serialNumber : \\\"VT-00001234\\\"\", \"language\": \"kuery\"}, \"filter\": [], \"indexRefName\": \"kibanaSavedObjectMeta.searchSourceJSON.index\"}"
+    }
+  },
+  "references": [
+    {
+      "name": "kibanaSavedObjectMeta.searchSourceJSON.index",
+      "type": "index-pattern",
+      "id": "lab-logs"
+    }
+  ]
+}

@@ -8,7 +8,8 @@
 # From the host: the API through HAProxy on http://localhost:8080 (a page to call it: http://localhost:8080/console),
 # each instance on 8081 and 8082, HAProxy's stats on
 # http://localhost:8404/stats, RabbitMQ's console on http://localhost:15672, the gateway simulator on 8089, MariaDB on
-# 127.0.0.1:3306, Prometheus on http://localhost:9090, Grafana on http://localhost:3000 (admin, GRAFANA_ADMIN_PASSWORD).
+# 127.0.0.1:3306, Prometheus on http://localhost:9090, Grafana on http://localhost:3000 (admin, GRAFANA_ADMIN_PASSWORD),
+# Kibana on http://localhost:5601 (elastic, ELASTIC_PASSWORD).
 
 # What the two instances share; each one adds its name.
 x-app: &app
@@ -41,6 +42,13 @@ x-app: &app
     start_period: 60s
   # More than the application's 20 s of graceful shutdown: Docker's default, 10 s, would kill it in the middle.
   stop_grace_period: 30s
+  # A JSON file per container that Filebeat can read (Docker Desktop's default, "local", is internal to Docker),
+  # rotated: without max-size, json-file grows until the disk is full.
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
 
 services:
   app-1:
@@ -145,7 +153,96 @@ services:
     ports:
       - "3000:3000"
 
+  # Logs: Filebeat reads app-1 and app-2's console through Docker and sends it to Elasticsearch; Kibana searches it.
+  # Two one-shot containers prepare them: the password Kibana connects with, then Kibana's searches, dashboard and
+  # alert, from monitoring/elk. Kibana: http://localhost:5601 (elastic, ELASTIC_PASSWORD).
+  elasticsearch:
+    image: elasticsearch:9.6.0
+    environment:
+      discovery.type: single-node
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?see .env.example}
+      # Security on (users and passwords), TLS off: a lab on one machine.
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -u elastic:$$ELASTIC_PASSWORD 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    ports:
+      - "127.0.0.1:9200:9200"
+
+  elasticsearch-setup:
+    image: elasticsearch:9.6.0
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:?see .env.example}
+    volumes:
+      - ./monitoring/elk:/setup:ro
+    entrypoint: ["sh", "/setup/setup-elasticsearch.sh"]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  kibana:
+    image: kibana:9.6.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD}
+      # Encrypts what alert rules store (their API keys): required for alerting.
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?see .env.example}
+    depends_on:
+      elasticsearch-setup:
+        condition: service_completed_successfully
+    healthcheck:
+      # 503 until Kibana is available.
+      test: ["CMD-SHELL", "curl -sf -o /dev/null http://localhost:5601/api/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    ports:
+      - "5601:5601"
+
+  kibana-setup:
+    image: elasticsearch:9.6.0
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+    volumes:
+      - ./monitoring/elk:/setup:ro
+    entrypoint: ["sh", "/setup/setup-kibana.sh"]
+    depends_on:
+      kibana:
+        condition: service_healthy
+
+  filebeat:
+    image: elastic/filebeat:9.6.0
+    # Root, to read the files Docker writes and its socket (which containers run, and their names).
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+    volumes:
+      - ./monitoring/elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./monitoring/elk/lab-logs-ilm-policy.json:/usr/share/filebeat/lab-logs-ilm-policy.json:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeat-data:/usr/share/filebeat/data
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
 volumes:
   mariadb-data:
   rabbitmq-data:
   prometheus-data:
+  elasticsearch-data:
+  filebeat-data:

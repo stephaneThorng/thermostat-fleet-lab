@@ -21,8 +21,8 @@ filebeat.autodiscover:
                     overwrite_keys: true
                     expand_keys: true
                     add_error_key: true
-        # HAProxy: one JSON line per request (see haproxy.cfg), its fields under haproxy.*, but the traceId under the same
-        # name as the application's: one search finds both.
+        # HAProxy: one JSON line per request (see haproxy.cfg), its fields under haproxy.*, but the trace and the session
+        # under the same names as the application's (one search finds both), and the address under ECS's client.ip.
         - condition:
             equals:
               docker.container.labels.com.docker.compose.service: haproxy
@@ -41,6 +41,10 @@ filebeat.autodiscover:
                     fields:
                       - from: haproxy.traceId
                         to: traceId
+                      - from: haproxy.sessionId
+                        to: session.id
+                      - from: haproxy.clientIp
+                        to: client.ip
         # MariaDB and RabbitMQ write text: each line is kept as is, in message (container.name says whose it is), in an
         # index of their own: the application's searches are not mixed with them, and their retention could differ.
         - condition:

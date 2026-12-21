@@ -95,3 +95,9 @@ management:
   tracing:
     sampling:
       probability: 1.0
+    # The caller's session (HAProxy's correlation cookie), received in the W3C baggage header: in every log line of
+    # the request, to find all the actions of one session; the traceId stays the action.
+    baggage:
+      remote-fields: session.id
+      correlation:
+        fields: session.id

@@ -332,7 +332,11 @@ and sends each line to Elasticsearch: the application's as the structured docume
 `reason`, `traceId` and `service.node.name` are searchable fields), HAProxy's as one JSON line per request
 (`haproxy.server`, `haproxy.status`, `haproxy.total_ms`: a request refused before reaching an instance shows only
 there). The trace starts in HAProxy: it sends a W3C `traceparent` the application continues, unless the caller sent
-one, so its line and the application's share the `traceId`. MariaDB's and RabbitMQ's lines, text in `message`, go to
+one, so its line and the application's share the `traceId`. A level above, the session: HAProxy sets a correlation
+cookie on a browser's first request (replaced if it has another shape) and passes it as W3C baggage, `session.id` in
+every line of the application and of HAProxy: all the actions of one session, each with its own `traceId`. The client
+address stays in HAProxy's lines (`client.ip`), personal data the application's logs do not need. The baggage is not
+stored with the outbox: an event's listener has the `traceId` of the action, not the session. MariaDB's and RabbitMQ's lines, text in `message`, go to
 an index of their own, `filebeat-<version>-infrastructure`, with the same mappings and policy: they do not mix with
 the application's searches, and their retention could differ. Logs are deleted 7 days after their daily index rolls
 over (ILM policy `lab-logs-7-days`). Elasticsearch runs with security on and TLS off: one machine, passwords in

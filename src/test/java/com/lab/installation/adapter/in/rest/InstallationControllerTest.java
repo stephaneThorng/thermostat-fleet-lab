@@ -9,7 +9,10 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -166,6 +169,26 @@ class InstallationControllerTest {
 
         assertThat(ours.get("traceId").asString()).isEqualTo(traceId);
         assertThat(framework.get("traceId").asString()).isEqualTo(traceId);
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void shouldLogTheSessionOfTheCallerSoThatAllItsActionsAreFoundTogether(CapturedOutput output) {
+        // HAProxy sends both: the baggage is read only with a traceparent.
+        String sessionId = "5f2b8c1e9a7d4e3fb6c0a1d2e3f4a5b6";
+
+        http.post()
+                .uri("/installations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+                .header("baggage", "session.id=" + sessionId)
+                .body(validRequest())
+                .retrieve()
+                .toBodilessEntity();
+
+        assertThat(output.getOut().lines().filter(line -> line.contains("\"message\":\"installation scheduled\"")))
+                .isNotEmpty()
+                .allSatisfy(line -> assertThat(line).contains("\"session\":{\"id\":\"" + sessionId + "\"}"));
     }
 
     @Test

@@ -1,10 +1,10 @@
-# Filebeat reads the logs Docker keeps for app-1 and app-2 (json-file driver) and sends them to Elasticsearch. It runs
-# in its own container: the application only writes to its console.
+# Filebeat reads the logs Docker keeps for the containers of the lab (json-file driver) and sends them to
+# Elasticsearch. It runs in its own container: the application only writes to its console.
 filebeat.autodiscover:
   providers:
     - type: docker
       templates:
-        # Only the application: its lines are ECS JSON. The other containers have their own consoles.
+        # The application: its lines are ECS JSON.
         - condition:
             regexp:
               docker.container.labels.com.docker.compose.service: "^app-[0-9]+$"
@@ -21,6 +21,31 @@ filebeat.autodiscover:
                     overwrite_keys: true
                     expand_keys: true
                     add_error_key: true
+        # HAProxy: one JSON line per request (see haproxy.cfg), its fields under haproxy.*.
+        - condition:
+            equals:
+              docker.container.labels.com.docker.compose.service: haproxy
+          config:
+            - type: filestream
+              id: haproxy-${data.docker.container.id}
+              paths:
+                - /var/lib/docker/containers/${data.docker.container.id}/*.log
+              parsers:
+                - container: ~
+                - ndjson:
+                    target: haproxy
+                    add_error_key: true
+        # MariaDB and RabbitMQ write text: each line is kept as is, in message (container.name says whose it is).
+        - condition:
+            regexp:
+              docker.container.labels.com.docker.compose.service: "^(mariadb|rabbitmq)$"
+          config:
+            - type: filestream
+              id: infrastructure-${data.docker.container.id}
+              paths:
+                - /var/lib/docker/containers/${data.docker.container.id}/*.log
+              parsers:
+                - container: ~
 
 output.elasticsearch:
   hosts: ["http://elasticsearch:9200"]

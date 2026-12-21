@@ -91,6 +91,7 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 - `src/main/resources/db/migration`: Flyway migrations (`V<n>__<description>.sql`).
 - `Dockerfile`, `compose.yaml`, `haproxy/haproxy.cfg`: the image and the lab's environment; `haproxy/console.html`: a page
   to call the API from a browser (http://localhost:8080/console), served by HAProxy, not by the application.
+- `monitoring/`: Prometheus's scrape configuration and Grafana's provisioning (data source, dashboard, alerts).
 - `scripts/`: data for the operations exercises (`seed-installations.sql`: 2 million installations).
 - `gateway-simulator/`: WireMock mappings of the simulated thermostat gateway, used by the tests and the Compose file.
 
@@ -107,7 +108,8 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 | US5: one status synchronization per minute across instances (ShedLock) | `DeviceStatusSyncSchedulerTest` |
 | OPER-001 on the gateway (timeouts, circuit breaker) | `HttpDeviceGatewayTest`, against the WireMock simulator |
 | US6: the read model ends up the same whatever the order of the events | `JdbcDeviceSummaryRepositoryTest`, `DeviceSummaryListenerTest`, `CustomerDevicesViewTest` |
-| Business metrics (events by type, refused commands, outbox backlog) | `OutboxMetricsTest`, `DeviceControllerTest` |
+| Business metrics (events by type, refused commands, outbox backlog), counted from startup | `OutboxMetricsTest`, `DeviceControllerTest`, `DeviceErrorHandlerTest` |
+| HTTP latency histogram, no id in a metric tag | `PrometheusEndpointTest` |
 | JAVA-009 (no `now()` without `Clock`) | `ArchitectureTest.timeShouldComeFromAnInjectedClock` |
 | JAVA-008 (constructor injection) | `ArchitectureTest.NO_CLASSES_SHOULD_USE_FIELD_INJECTION` |
 | JAVA-010 | Spotless (`spotless:check` in `verify`) |

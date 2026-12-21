@@ -308,3 +308,18 @@ Discarded: a counter in each use case (metric code in the application layer, and
 rolls back afterwards), and a count of the pending messages kept in memory (wrong as soon as the other instance
 publishes). What protects it: `OutboxMetricsTest` (counted after the commit only, backlog and its age),
 `DeviceControllerTest` (refusals by reason).
+
+### Monitoring: Prometheus and Grafana, provisioned from files
+Prometheus scrapes both instances every 10 s (`/actuator/prometheus`, labelled `app-1` and `app-2` like the logs) and
+RabbitMQ's per-queue metrics. Grafana starts with its data source, the "Lab overview" dashboard and two alerts already
+in place, all from `monitoring/grafana`: nothing is configured by hand, so a new environment looks the same. The
+dashboard opens on the question of the support scenario, isolated or general (business counts, refusals by reason,
+outbox backlog, DLQ), then HTTP (rate, outcome, p95 per route), JVM, HikariCP and the queues. The p95 comes from
+histogram buckets that Prometheus adds up across instances: a percentile computed in each instance cannot be
+combined. The alerts watch symptoms, not components: an event stuck in the outbox for more than 2 minutes, a message
+in a dead letter queue. Counters are declared at 0 at startup: one born at its first increment is first scraped at 1,
+and Prometheus would never see that first event. The `uri` tag holds the route (`/devices/{id}`), never the id.
+Discarded: building the dashboard by hand in the UI (lost with the container, and not reviewable), and percentiles
+computed in the application. What protects it: `PrometheusEndpointTest` (histogram, route without id),
+`OutboxMetricsTest` and `DeviceErrorHandlerTest` (counters from startup). Exercised for real: the DLQ alert fired
+for a malformed message.

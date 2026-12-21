@@ -1,0 +1,24 @@
+# Prometheus pulls the metrics every 10 s: from both instances of the application, and from RabbitMQ for its queues.
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: lab
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app-1:8080", "app-2:8080"]
+    # instance="app-1" rather than "app-1:8080": the name the logs carry in service.node.name.
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: "([^:]+):.*"
+        target_label: instance
+        replacement: "$1"
+
+  # One series per queue (the default endpoint adds all queues up): the DLQs can then be watched on their own.
+  - job_name: rabbitmq
+    metrics_path: /metrics/detailed
+    params:
+      family: [queue_coarse_metrics]
+    static_configs:
+      - targets: ["rabbitmq:15692"]

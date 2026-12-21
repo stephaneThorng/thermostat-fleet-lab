@@ -8,7 +8,7 @@
 # From the host: the API through HAProxy on http://localhost:8080 (a page to call it: http://localhost:8080/console),
 # each instance on 8081 and 8082, HAProxy's stats on
 # http://localhost:8404/stats, RabbitMQ's console on http://localhost:15672, the gateway simulator on 8089, MariaDB on
-# 127.0.0.1:3306.
+# 127.0.0.1:3306, Prometheus on http://localhost:9090, Grafana on http://localhost:3000 (admin, GRAFANA_ADMIN_PASSWORD).
 
 # What the two instances share; each one adds its name.
 x-app: &app
@@ -122,6 +122,30 @@ services:
     ports:
       - "8089:8080"
 
+  # Metrics: Prometheus scrapes both instances and RabbitMQ; Grafana shows them, its data source, dashboard and alerts
+  # provisioned from monitoring/grafana (nothing to click at startup).
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?see .env.example}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+
 volumes:
   mariadb-data:
   rabbitmq-data:
+  prometheus-data:

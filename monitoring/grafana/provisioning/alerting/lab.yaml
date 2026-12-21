@@ -1,0 +1,66 @@
+# Alerts on symptoms the brief names: a message stuck in the outbox, a message in a dead letter queue. Each one says
+# what is wrong for the users, not which component to blame. Shown in Alerting > Alert rules; no contact point in
+# the lab.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: lab
+    folder: Lab
+    interval: 30s
+    rules:
+      - uid: outbox-message-stuck
+        title: An event waits in the outbox for more than 2 minutes
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: >-
+            Events are not reaching RabbitMQ: devices of completed installations are not created yet. Check RabbitMQ
+            and the "outbox relay cannot reach RabbitMQ" logs.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: max(lab_outbox_oldest_pending_age_seconds)
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [120] }
+      - uid: dead-letter-queue-not-empty
+        title: A message is in a dead letter queue
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: >-
+            A message failed every attempt and was set aside: its change was not applied. Read it in the RabbitMQ
+            console (queues *.dlq), fix the cause, then move it back to its queue.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: sum(rabbitmq_detailed_queue_messages{queue=~".*[.]dlq"}) or vector(0)
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }

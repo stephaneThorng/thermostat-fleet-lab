@@ -86,6 +86,12 @@ management:
         readiness:
           # Shows that HAProxy's check depends on this instance only, not on MariaDB or RabbitMQ that both share.
           show-components: always
+  metrics:
+    distribution:
+      # Buckets rather than percentiles computed in each instance: Prometheus adds the buckets of both instances
+      # up, then Grafana computes the p95 of the whole service per route.
+      percentiles-histogram:
+        http.server.requests: true
   tracing:
     sampling:
       probability: 1.0

@@ -1,0 +1,9 @@
+# The only data source, with a fixed uid that the dashboard and the alert rules refer to.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true

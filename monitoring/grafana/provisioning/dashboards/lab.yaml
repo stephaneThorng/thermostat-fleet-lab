@@ -1,0 +1,8 @@
+# Loads the dashboards of monitoring/grafana/dashboards at startup, in the Lab folder.
+apiVersion: 1
+providers:
+  - name: lab
+    folder: Lab
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

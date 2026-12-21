@@ -190,7 +190,8 @@ wait.
 Discarded: a map in memory (each instance would have its own, so the second instance would accept the command), and
 Redis with a 30 s key (`SET NX EX 30`: a fit for the rule, but one more component to run, and the date would no
 longer be written in the same transaction as the setpoint). What protects it: `DeviceTest` (the rule),
-`ChangeSetpointUseCaseTest` (two use case instances sharing one repository), `DeviceControllerTest` (429 over HTTP).
+`ChangeDeviceSetpointUseCaseTest` (two use case instances sharing one repository), `DeviceControllerTest` (429 over
+HTTP).
 
 ### Concurrency on the same device
 Two commands arriving at the same time on two instances both read the old `lastCommandAt`, so both pass the debounce.

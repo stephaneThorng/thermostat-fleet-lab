@@ -1,6 +1,6 @@
 package com.lab.fleet.adapter.in.rest;
 
-import com.lab.fleet.application.ChangeSetpointUseCase;
+import com.lab.fleet.application.ChangeDeviceSetpointUseCase;
 import com.lab.fleet.application.FindDeviceBySerialNumberUseCase;
 import com.lab.fleet.application.GetDeviceUseCase;
 import com.lab.fleet.domain.model.DeviceId;
@@ -25,15 +25,15 @@ class DeviceController {
 
     private final GetDeviceUseCase getDevice;
     private final FindDeviceBySerialNumberUseCase findDeviceBySerialNumber;
-    private final ChangeSetpointUseCase changeSetpoint;
+    private final ChangeDeviceSetpointUseCase changeDeviceSetpoint;
 
     DeviceController(
             GetDeviceUseCase getDevice,
             FindDeviceBySerialNumberUseCase findDeviceBySerialNumber,
-            ChangeSetpointUseCase changeSetpoint) {
+            ChangeDeviceSetpointUseCase changeDeviceSetpoint) {
         this.getDevice = getDevice;
         this.findDeviceBySerialNumber = findDeviceBySerialNumber;
-        this.changeSetpoint = changeSetpoint;
+        this.changeDeviceSetpoint = changeDeviceSetpoint;
     }
 
     @GetMapping("/{id}")
@@ -48,7 +48,7 @@ class DeviceController {
 
     @PutMapping("/{id}/setpoint")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void changeSetpoint(@PathVariable UUID id, @RequestBody ChangeSetpointRequest request) {
-        changeSetpoint.handle(request.toCommand(new DeviceId(id)));
+    void changeSetpoint(@PathVariable UUID id, @RequestBody ChangeDeviceSetpointRequest request) {
+        changeDeviceSetpoint.handle(request.toCommand(new DeviceId(id)));
     }
 }

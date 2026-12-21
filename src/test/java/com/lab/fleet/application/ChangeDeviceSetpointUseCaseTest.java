@@ -20,7 +20,7 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-class ChangeSetpointUseCaseTest {
+class ChangeDeviceSetpointUseCaseTest {
 
     private static final DeviceId ID = new DeviceId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
     private static final Temperature DEFAULT = new Temperature(new BigDecimal("19.0"));
@@ -29,13 +29,13 @@ class ChangeSetpointUseCaseTest {
 
     private final InMemoryDeviceRepository repository = new InMemoryDeviceRepository();
     private final RecordingEventOutbox outbox = new RecordingEventOutbox();
-    private final ChangeSetpointUseCase useCase = useCaseAt(NOW);
+    private final ChangeDeviceSetpointUseCase useCase = useCaseAt(NOW);
 
     @Test
     void shouldSaveTheNewSetpointWithTheTimeOfTheCommandFromTheClock() {
         repository.save(deviceIn(DeviceStatus.ONLINE));
 
-        useCase.handle(new ChangeSetpointCommand(ID, WARMER));
+        useCase.handle(new ChangeDeviceSetpointCommand(ID, WARMER));
 
         Device saved = repository.findById(ID).orElseThrow();
         assertThat(saved.setpoint()).isEqualTo(WARMER);
@@ -46,14 +46,14 @@ class ChangeSetpointUseCaseTest {
     void shouldAppendSetpointChangedToTheOutbox() {
         repository.save(deviceIn(DeviceStatus.ONLINE));
 
-        useCase.handle(new ChangeSetpointCommand(ID, WARMER));
+        useCase.handle(new ChangeDeviceSetpointCommand(ID, WARMER));
 
         assertThat(outbox.events()).containsExactly(new SetpointChanged(ID, DEFAULT, WARMER, NOW));
     }
 
     @Test
     void shouldRejectAnUnknownDevice() {
-        assertThatThrownBy(() -> useCase.handle(new ChangeSetpointCommand(ID, WARMER)))
+        assertThatThrownBy(() -> useCase.handle(new ChangeDeviceSetpointCommand(ID, WARMER)))
                 .isInstanceOf(DeviceNotFound.class);
         assertThat(outbox.events()).isEmpty();
     }
@@ -62,7 +62,7 @@ class ChangeSetpointUseCaseTest {
     void shouldNeitherChangeNorPublishARefusedCommand() {
         repository.save(deviceIn(DeviceStatus.OFFLINE));
 
-        assertThatThrownBy(() -> useCase.handle(new ChangeSetpointCommand(ID, WARMER)))
+        assertThatThrownBy(() -> useCase.handle(new ChangeDeviceSetpointCommand(ID, WARMER)))
                 .isInstanceOf(DeviceOffline.class);
 
         assertThat(repository.findById(ID).orElseThrow().setpoint()).isEqualTo(DEFAULT);
@@ -73,16 +73,16 @@ class ChangeSetpointUseCaseTest {
     @Test
     void shouldRefuseASecondCommandWithin30SecondsEvenFromAnotherInstance() {
         repository.save(deviceIn(DeviceStatus.ONLINE));
-        ChangeSetpointUseCase otherInstance = useCaseAt(NOW.plusSeconds(10));
-        useCase.handle(new ChangeSetpointCommand(ID, WARMER));
+        ChangeDeviceSetpointUseCase otherInstance = useCaseAt(NOW.plusSeconds(10));
+        useCase.handle(new ChangeDeviceSetpointCommand(ID, WARMER));
 
-        assertThatThrownBy(() -> otherInstance.handle(new ChangeSetpointCommand(ID, DEFAULT)))
+        assertThatThrownBy(() -> otherInstance.handle(new ChangeDeviceSetpointCommand(ID, DEFAULT)))
                 .isInstanceOf(CommandTooSoon.class);
         assertThat(outbox.events()).hasSize(1);
     }
 
-    private ChangeSetpointUseCase useCaseAt(Instant now) {
-        return new ChangeSetpointUseCase(repository, outbox, Clock.fixed(now, ZoneOffset.UTC));
+    private ChangeDeviceSetpointUseCase useCaseAt(Instant now) {
+        return new ChangeDeviceSetpointUseCase(repository, outbox, Clock.fixed(now, ZoneOffset.UTC));
     }
 
     private static Device deviceIn(DeviceStatus status) {

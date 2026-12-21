@@ -12,22 +12,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** US4: the device decides (offline, debounce); the setpoint and its event are written in one transaction. */
 @Service
-public class ChangeSetpointUseCase {
+public class ChangeDeviceSetpointUseCase {
 
-    private static final Logger log = LoggerFactory.getLogger(ChangeSetpointUseCase.class);
+    private static final Logger log = LoggerFactory.getLogger(ChangeDeviceSetpointUseCase.class);
 
     private final DeviceRepositoryPort deviceRepository;
     private final EventOutboxPort eventOutbox;
     private final Clock clock;
 
-    public ChangeSetpointUseCase(DeviceRepositoryPort deviceRepository, EventOutboxPort eventOutbox, Clock clock) {
+    public ChangeDeviceSetpointUseCase(
+            DeviceRepositoryPort deviceRepository, EventOutboxPort eventOutbox, Clock clock) {
         this.deviceRepository = deviceRepository;
         this.eventOutbox = eventOutbox;
         this.clock = clock;
     }
 
     @Transactional
-    public void handle(ChangeSetpointCommand command) {
+    public void handle(ChangeDeviceSetpointCommand command) {
         Device device =
                 deviceRepository.findById(command.deviceId()).orElseThrow(() -> new DeviceNotFound(command.deviceId()));
         SetpointChanged setpointChanged = device.changeSetpoint(command.setpoint(), clock.instant());

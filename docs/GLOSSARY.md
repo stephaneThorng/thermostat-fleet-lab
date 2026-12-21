@@ -17,7 +17,7 @@ English. Code uses the names below and no synonym. Add a term in the same change
 | Numéro de série déjà dans le parc | Refusal to activate a second device with the same serial number: the message goes to the dead letter queue | `SerialNumberAlreadyInUse` |
 | Consigne | Temperature requested from a device, 7 to 28 °C in 0.5 °C steps | `Temperature` (setpoint) |
 | ConsigneModifiée | Event published when a device setpoint changes, with the previous and the new setpoint | `SetpointChanged` |
-| Commande | Setpoint change request sent to a device; a command with the current setpoint is still a command | `Device.changeSetpoint()`, `ChangeSetpointUseCase`, `PUT /devices/{id}/setpoint` |
+| Commande | Setpoint change request sent to a device; a command with the current setpoint is still a command | `Device.changeSetpoint()`, `ChangeDeviceSetpointUseCase`, `PUT /devices/{id}/setpoint` |
 | Anti-rebond | Refusal of a command arriving less than 30 s after the previous one on the same device, across all instances (429) | `CommandTooSoon`; `Device.lastCommandAt()`, column `last_command_at` |
 | Actif, hors ligne | Statuses of a device: whether the gateway can reach it; an offline device refuses commands (409) | `DeviceStatus.ONLINE`, `OFFLINE`; `DeviceOffline`; `Device.updateStatus()` |
 | Passerelle | System talking to the thermostats; simulated in the lab by WireMock | `DeviceGatewayPort`, `HttpDeviceGateway`, `gateway-simulator/`; `FakeDeviceGateway` in tests |

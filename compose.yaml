@@ -1,0 +1,125 @@
+# The whole lab, as at Voltalis: two instances of the same image behind HAProxy, MariaDB, RabbitMQ, and the simulated
+# thermostat gateway. Passwords come from .env (see .env.example), never from this file.
+#
+#   ./mvnw package -DskipTests
+#   docker build -t lab:$(git rev-parse --short HEAD) .
+#   LAB_VERSION=$(git rev-parse --short HEAD) docker compose up -d --wait
+#
+# From the host: the API through HAProxy on http://localhost:8080, each instance on 8081 and 8082, HAProxy's stats on
+# http://localhost:8404/stats, RabbitMQ's console on http://localhost:15672, the gateway simulator on 8089, MariaDB on
+# 127.0.0.1:3306.
+
+# What the two instances share; each one adds its name.
+x-app: &app
+  image: lab:${LAB_VERSION:?set LAB_VERSION to the tag of the image to run, the short commit sha}
+  environment: &app-environment
+    SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/${MARIADB_DATABASE:?see .env.example}
+    SPRING_DATASOURCE_USERNAME: ${MARIADB_USER:?see .env.example}
+    SPRING_DATASOURCE_PASSWORD: ${MARIADB_PASSWORD:?see .env.example}
+    SPRING_RABBITMQ_HOST: rabbitmq
+    SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:?see .env.example}
+    SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:?see .env.example}
+  depends_on:
+    mariadb:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+    gateway-simulator:
+      condition: service_started
+  deploy:
+    resources:
+      limits:
+        # The heap takes 75 % of it (-XX:MaxRAMPercentage=75 in the Dockerfile).
+        memory: 768M
+  # Ready when it accepts traffic: the same check as HAProxy's.
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
+    interval: 5s
+    timeout: 3s
+    retries: 3
+    start_period: 60s
+  # More than the application's 20 s of graceful shutdown: Docker's default, 10 s, would kill it in the middle.
+  stop_grace_period: 30s
+
+services:
+  app-1:
+    <<: *app
+    # The name ShedLock writes in locked_by, and the one in every log line.
+    hostname: app-1
+    environment:
+      <<: *app-environment
+      LOGGING_STRUCTURED_ECS_SERVICE_NODE_NAME: app-1
+    ports:
+      - "8081:8080"
+
+  app-2:
+    <<: *app
+    hostname: app-2
+    environment:
+      <<: *app-environment
+      LOGGING_STRUCTURED_ECS_SERVICE_NODE_NAME: app-2
+    ports:
+      - "8082:8080"
+
+  haproxy:
+    image: haproxy:3.2-alpine
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - app-1
+      - app-2
+    ports:
+      - "8080:8080"
+      - "8404:8404"
+
+  mariadb:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?see .env.example}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    # Every query over 500 ms goes to the slow query log:
+    # docker compose exec mariadb tail -f /var/lib/mysql/slow.log
+    command:
+      - --log-slow-query=ON
+      - --log-slow-query-time=0.5
+      - --log-slow-query-file=/var/lib/mysql/slow.log
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:3306:3306"
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    # RabbitMQ names its data after the host: a fixed name keeps the queues and their messages across restarts.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?see .env.example}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "15672:15672"
+
+  # The thermostat gateway, simulated: see gateway-simulator/README.md.
+  gateway-simulator:
+    image: wiremock/wiremock:3.13.3
+    volumes:
+      - ./gateway-simulator/mappings:/home/wiremock/mappings:ro
+    ports:
+      - "8089:8080"
+
+volumes:
+  mariadb-data:
+  rabbitmq-data:

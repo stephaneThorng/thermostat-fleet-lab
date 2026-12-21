@@ -48,8 +48,12 @@ No CI: everything runs locally (later through the `Makefile`). Docker must be ru
 3. Full build, to declare done: `./mvnw verify` (compilation, formatting, unit tests, ArchUnit, Testcontainers, JaCoCo
    report in `target/site/jacoco`)
 4. Run the application locally, MariaDB and RabbitMQ in containers: `./mvnw spring-boot:test-run`
+5. Run the whole lab (two instances behind HAProxy): `./mvnw package -DskipTests`, then
+   `docker build -t lab:$(git rev-parse --short HEAD) .`, then
+   `LAB_VERSION=$(git rev-parse --short HEAD) docker compose up -d --wait`. Every `docker compose` command needs
+   `LAB_VERSION`. Ports: see the top of `compose.yaml`.
 
-Environment variables (database, RabbitMQ): `.env.example`, to copy to `.env` (never committed).
+Passwords (database, RabbitMQ): `.env.example`, to copy to `.env` (never committed), read by `compose.yaml`.
 
 ## Architecture
 Repository-specific architecture, imposed by the brief (ARCH-010): a modular monolith, one hexagon per bounded
@@ -85,6 +89,7 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 - `$T/IntegrationTest.java`: the annotation of every integration test (one shared context, scheduled relay and status
   synchronization off).
 - `src/main/resources/db/migration`: Flyway migrations (`V<n>__<description>.sql`).
+- `Dockerfile`, `compose.yaml`, `haproxy/haproxy.cfg`: the image and the lab's environment.
 - `gateway-simulator/`: WireMock mappings of the simulated thermostat gateway, used by the tests and the Compose file.
 
 ## How the conventions are enforced here

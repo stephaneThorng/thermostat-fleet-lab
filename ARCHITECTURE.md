@@ -273,3 +273,19 @@ included, which the other routes then take. The brief asked for `GET /devices/{s
 Discarded: `GET /devices?serialNumber=` (a list to unwrap for a key that is unique), a 303 redirection from the lookup
 to `/devices/{id}` (one more round trip for the support), and the serial number as the address (the id would no longer
 appear in the API). What protects it: `DeviceControllerTest` (both lookups, 404, 400 for an id that is not a UUID).
+
+### Two instances behind HAProxy: image, Compose, shutdown
+The image receives only the jar built by Maven, split into layers (dependencies first, our code last: a commit rebuilds
+a 172 kB layer), runs as a non-root user, and sizes its heap from the container's limit (`-XX:MaxRAMPercentage=75`,
+768 MB in `compose.yaml`). It is tagged with the commit (`lab:<sha>`): Compose refuses to start without
+`LAB_VERSION`, so the running version is always known. Passwords are written once, in `.env`; Compose hands them to
+MariaDB, RabbitMQ and the application. An instance leaves the pool without an error: `docker stop` sends SIGTERM to
+java itself (JSON `ENTRYPOINT`, java is process 1), Spring answers its readiness check with an error and finishes the
+requests in progress (20 s at most, under the 30 s `stop_grace_period` before Docker kills it), HAProxy takes it out
+after two failed checks (2 s apart) and sends a request refused meanwhile to the other instance (`option redispatch`).
+HAProxy finds an instance through Docker's DNS at each check, so a recreated container with a new address comes back.
+Each instance has a fixed `hostname`: it is the `locked_by` of ShedLock and the `service.node.name` of every log line.
+Discarded: a Maven build inside the image (the brief wants only the jar in it, and the build already ran with the
+tests), and `latest` as a tag. Exercised for real: a restart of `app-1` under continuous load through HAProxy, 1,393
+requests, all 200; two setpoint commands, one per instance, the second one refused (429); one status synchronization
+per minute, on one instance.

@@ -21,7 +21,8 @@ filebeat.autodiscover:
                     overwrite_keys: true
                     expand_keys: true
                     add_error_key: true
-        # HAProxy: one JSON line per request (see haproxy.cfg), its fields under haproxy.*.
+        # HAProxy: one JSON line per request (see haproxy.cfg), its fields under haproxy.*, but the traceId under the same
+        # name as the application's: one search finds both.
         - condition:
             equals:
               docker.container.labels.com.docker.compose.service: haproxy
@@ -35,13 +36,20 @@ filebeat.autodiscover:
                 - ndjson:
                     target: haproxy
                     add_error_key: true
-        # MariaDB and RabbitMQ write text: each line is kept as is, in message (container.name says whose it is).
+              processors:
+                - rename:
+                    fields:
+                      - from: haproxy.traceId
+                        to: traceId
+        # MariaDB and RabbitMQ write text: each line is kept as is, in message (container.name says whose it is), in an
+        # index of their own: the application's searches are not mixed with them, and their retention could differ.
         - condition:
             regexp:
               docker.container.labels.com.docker.compose.service: "^(mariadb|rabbitmq)$"
           config:
             - type: filestream
               id: infrastructure-${data.docker.container.id}
+              index: filebeat-%{[agent.version]}-infrastructure
               paths:
                 - /var/lib/docker/containers/${data.docker.container.id}/*.log
               parsers:
@@ -58,3 +66,7 @@ setup.ilm.enabled: true
 setup.ilm.policy_name: lab-logs-7-days
 setup.ilm.policy_file: /usr/share/filebeat/lab-logs-ilm-policy.json
 setup.ilm.overwrite: true
+# The template (mappings and the ILM policy) also applies to filebeat-<version>-infrastructure.
+setup.template.name: filebeat-%{[agent.version]}
+setup.template.pattern: filebeat-%{[agent.version]}*
+setup.template.overwrite: true

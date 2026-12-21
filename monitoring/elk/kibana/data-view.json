@@ -3,13 +3,13 @@
   "data_view": {
     "id": "lab-logs",
     "name": "Lab logs",
-    "title": "filebeat-*",
+    "title": "filebeat-*,-filebeat-*-infrastructure",
     "timeFieldName": "@timestamp",
     "runtimeFieldMap": {
       "lab.context": {
         "type": "keyword",
         "script": {
-          "source": "if (doc['log.logger'].size() == 0) { emit('infrastructure'); return; } String logger = doc['log.logger'].value; if (logger.startsWith('com.lab.fleet')) { emit('fleet'); } else if (logger.startsWith('com.lab.installation')) { emit('installation'); } else if (logger.startsWith('com.lab.shared')) { emit('shared'); } else { emit('framework'); }"
+          "source": "if (doc['log.logger'].size() == 0) { emit('haproxy'); return; } String logger = doc['log.logger'].value; if (logger.startsWith('com.lab.fleet')) { emit('fleet'); } else if (logger.startsWith('com.lab.installation')) { emit('installation'); } else if (logger.startsWith('com.lab.shared')) { emit('shared'); } else { emit('framework'); }"
         }
       }
     }

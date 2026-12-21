@@ -1,0 +1,9 @@
+{
+  "override": true,
+  "data_view": {
+    "id": "infrastructure-logs",
+    "name": "Infrastructure logs",
+    "title": "filebeat-*-infrastructure",
+    "timeFieldName": "@timestamp"
+  }
+}

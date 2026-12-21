@@ -331,13 +331,18 @@ Filebeat, in its own container, finds the containers through Docker's API (autod
 and sends each line to Elasticsearch: the application's as the structured document it already is (`serialNumber`,
 `reason`, `traceId` and `service.node.name` are searchable fields), HAProxy's as one JSON line per request
 (`haproxy.server`, `haproxy.status`, `haproxy.total_ms`: a request refused before reaching an instance shows only
-there), MariaDB's and RabbitMQ's as text, in `message`. Logs are deleted 7 days after their daily index rolls over (ILM policy
-`lab-logs-7-days`). Elasticsearch runs with security on and TLS off: one machine, passwords in `.env`. Two one-shot
-containers prepare the rest, in order (`service_completed_successfully`): the password Kibana connects with, then
-Kibana's objects from `monitoring/elk/kibana`, the same at every start: the data view (with `lab.context`, the bounded
-context computed from the logger's package, `infrastructure` for the other containers), the "Device history" search by serial number, the "Errors by context"
-dashboard and the rule "More than 10 errors in 5 minutes".
+there). The trace starts in HAProxy: it sends a W3C `traceparent` the application continues, unless the caller sent
+one, so its line and the application's share the `traceId`. MariaDB's and RabbitMQ's lines, text in `message`, go to
+an index of their own, `filebeat-<version>-infrastructure`, with the same mappings and policy: they do not mix with
+the application's searches, and their retention could differ. Logs are deleted 7 days after their daily index rolls
+over (ILM policy `lab-logs-7-days`). Elasticsearch runs with security on and TLS off: one machine, passwords in
+`.env`. Two one-shot containers prepare the rest, in order (`service_completed_successfully`): the password Kibana
+connects with, then Kibana's objects from `monitoring/elk/kibana`, the same at every start: the "Lab logs" data view
+(the application and HAProxy, with `lab.context`, the bounded context computed from the logger's package, `haproxy`
+for HAProxy's lines), the "Infrastructure logs" data view, the "Device history" search by serial number, the "Errors
+by context" dashboard and the rule "More than 10 errors in 5 minutes".
 Discarded: Filebeat or a log appender inside the application image (the brief wants them apart, and a logging
 pipeline down must not slow the application), and Kibana objects created by hand (lost with the volume, and not
 reviewable). Exercised for real: a device's history across both instances, found by its serial number; the context
-of every line; the 7 day policy on the data stream; the rule runs (it has not fired: nothing logs at ERROR yet).
+of every line; one traceId from HAProxy to the Fleet listener; the 7 day policy on both data streams; the rule runs
+(it has not fired: nothing logs at ERROR yet).

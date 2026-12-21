@@ -15,6 +15,7 @@ send() { # method, path, file
 }
 
 send POST /api/data_views/data_view data-view.json
+send POST /api/data_views/data_view infrastructure-data-view.json
 send POST '/api/saved_objects/search/device-history?overwrite=true' device-history.search.json
 send POST '/api/saved_objects/search/errors-and-warnings?overwrite=true' errors-and-warnings.search.json
 send POST '/api/saved_objects/lens/errors-by-context?overwrite=true' errors-by-context.lens.json

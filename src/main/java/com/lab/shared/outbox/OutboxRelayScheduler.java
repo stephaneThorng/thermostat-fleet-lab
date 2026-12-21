@@ -1,7 +1,6 @@
 package com.lab.shared.outbox;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.time.Clock;
 import org.springframework.amqp.AmqpException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -15,24 +14,21 @@ import org.springframework.stereotype.Component;
 @ConditionalOnBooleanProperty(name = "lab.outbox.relay.enabled", matchIfMissing = true)
 class OutboxRelayScheduler {
 
-    private static final Logger log = LoggerFactory.getLogger(OutboxRelayScheduler.class);
-
     private final OutboxRelay relay;
+    private final BrokerOutageLog outageLog;
 
-    OutboxRelayScheduler(OutboxRelay relay) {
+    OutboxRelayScheduler(OutboxRelay relay, Clock clock) {
         this.relay = relay;
+        this.outageLog = new BrokerOutageLog(clock);
     }
 
     @Scheduled(fixedDelayString = "${lab.outbox.relay.fixed-delay}")
     void relayPendingMessages() {
         try {
-            relay.relayPendingBatch();
+            outageLog.relaySucceeded(relay.relayPendingBatch());
         } catch (AmqpException brokerUnavailable) {
             // Expected while RabbitMQ is down: the messages stay pending and the next run retries.
-            log.atWarn()
-                    .setMessage("outbox relay could not publish, messages stay pending")
-                    .addKeyValue("reason", brokerUnavailable.getMessage())
-                    .log();
+            outageLog.relayFailed(brokerUnavailable);
         }
     }
 }

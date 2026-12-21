@@ -151,11 +151,15 @@ publisher confirms, then marks it published, all in one transaction. If RabbitMQ
 instance: `SKIP LOCKED` makes an instance skip the rows another one holds instead of waiting, so ShedLock is not
 needed here. A crash between the confirm and the commit publishes the batch again: delivery is at least once, and the
 consumer is idempotent on `messageId` (US3).
+While RabbitMQ is down, each instance logs a WARN when it first fails to publish and an INFO when it publishes again,
+with the time between them (`BrokerOutageLog`), instead of a WARN every 2 s. An empty batch does not end the outage:
+the other instance may hold the pending messages while it tries to publish them. The duration starts at the first
+failure an instance sees, a few seconds after RabbitMQ stopped.
 Discarded: marking before publishing (a message lost if the send fails), publishing without confirms (a message lost
 if the broker drops it), and one relay elected with ShedLock (a single instance doing all the work, and still at
 least once).
 What protects this choice: `OutboxRelayTest` (publication with `messageId`, broker down then back, two instances),
-seen failing once without `SKIP LOCKED`.
+seen failing once without `SKIP LOCKED`; `BrokerOutageLogTest` (one line per outage start and end).
 
 ### Trace across the outbox
 The outbox cuts the trace: the request ends once the message is stored, and the relay publishes it later from a

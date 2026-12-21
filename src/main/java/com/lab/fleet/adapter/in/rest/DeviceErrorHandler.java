@@ -41,6 +41,9 @@ class DeviceErrorHandler {
     DeviceErrorHandler(Clock clock, MeterRegistry meterRegistry) {
         this.clock = clock;
         this.meterRegistry = meterRegistry;
+        // From 0 at startup: a counter born at its first refusal would hide that refusal from Prometheus.
+        refusals("command-too-soon");
+        refusals("device-offline");
     }
 
     @ExceptionHandler
@@ -104,11 +107,14 @@ class DeviceErrorHandler {
 
     /** The logs say which device was refused; the metric says whether it is an isolated case or a general one. */
     private void countRefusal(String reason) {
-        Counter.builder("lab.setpoint.commands.refused")
+        refusals(reason).increment();
+    }
+
+    private Counter refusals(String reason) {
+        return Counter.builder("lab.setpoint.commands.refused")
                 .description("Setpoint commands refused by a business rule, by reason")
                 .tag("reason", reason)
-                .register(meterRegistry)
-                .increment();
+                .register(meterRegistry);
     }
 
     /** Whole seconds, rounded up: a client that waits this long is never refused again for the same reason. */

@@ -27,6 +27,10 @@ class FleetEventOutbox implements EventOutboxPort {
     FleetEventOutbox(Outbox outbox, JsonMapper jsonMapper) {
         this.outbox = outbox;
         this.jsonMapper = jsonMapper;
+        outbox.declareEventTypes(
+                DeviceActivatedPayload.EVENT_TYPE,
+                SetpointChangedPayload.EVENT_TYPE,
+                DeviceStatusChangedPayload.EVENT_TYPE);
     }
 
     /** MANDATORY: without the use case transaction, the device and its event could diverge. */

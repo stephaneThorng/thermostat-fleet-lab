@@ -54,13 +54,26 @@ public class Outbox {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                Counter.builder("lab.events")
-                        .description("Business events recorded, by type, once their transaction committed")
-                        .tag("type", eventType)
-                        .register(meterRegistry)
-                        .increment();
+                eventsOf(eventType).increment();
             }
         });
+    }
+
+    /**
+     * Called by each context for the types it publishes, at startup: a counter born at its first event is first
+     * scraped at 1, Prometheus then sees no increase and that first event is missing from the dashboard.
+     */
+    public void declareEventTypes(String... eventTypes) {
+        for (String eventType : eventTypes) {
+            eventsOf(eventType);
+        }
+    }
+
+    private Counter eventsOf(String eventType) {
+        return Counter.builder("lab.events")
+                .description("Business events recorded, by type, once their transaction committed")
+                .tag("type", eventType)
+                .register(meterRegistry);
     }
 
     private @Nullable String currentTraceParent() {

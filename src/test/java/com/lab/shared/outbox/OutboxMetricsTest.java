@@ -44,6 +44,22 @@ class OutboxMetricsTest {
         jdbc.update("UPDATE outbox_message SET published_at = CURRENT_TIMESTAMP(6) WHERE published_at IS NULL");
     }
 
+    /**
+     * A counter born at its first event is first scraped at 1: Prometheus sees no increase and the first event is
+     * lost. Each context declares the types it publishes at startup, so every counter starts from 0.
+     */
+    @Test
+    void shouldPublishEveryEventTypeFromStartupSoThatTheFirstEventCounts() {
+        assertThat(registry.find("lab.events").counters())
+                .extracting(counter -> counter.getId().getTag("type"))
+                .contains(
+                        "InstallationCompleted",
+                        "InstallationCancelled",
+                        "DeviceActivated",
+                        "SetpointChanged",
+                        "DeviceStatusChanged");
+    }
+
     @Test
     void shouldCountAnEventByTypeOnceItsTransactionCommits() {
         double before = eventsOf("MetricsCommitted");

@@ -27,6 +27,7 @@ class JpaEventOutbox implements EventOutboxPort {
     JpaEventOutbox(Outbox outbox, JsonMapper jsonMapper) {
         this.outbox = outbox;
         this.jsonMapper = jsonMapper;
+        outbox.declareEventTypes(InstallationCompletedPayload.EVENT_TYPE, InstallationCancelledPayload.EVENT_TYPE);
     }
 
     /** MANDATORY: without the use case transaction, the aggregate and its event could diverge. */

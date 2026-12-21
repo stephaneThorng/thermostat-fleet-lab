@@ -97,6 +97,7 @@ class SynchronizeDeviceStatusesUseCaseTest {
 
         assertThat(gateway.asked()).hasSize(1);
         assertThat(report.interrupted()).isTrue();
+        assertThat(report.checked()).isZero();
         assertThat(outbox.events()).isEmpty();
     }
 

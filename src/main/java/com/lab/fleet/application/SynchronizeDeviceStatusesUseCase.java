@@ -1,14 +1,19 @@
 package com.lab.fleet.application;
 
+import static com.lab.fleet.application.SynchronizeDeviceStatusesUseCase.Outcome.CHANGED;
+import static com.lab.fleet.application.SynchronizeDeviceStatusesUseCase.Outcome.FAILED;
+import static com.lab.fleet.application.SynchronizeDeviceStatusesUseCase.Outcome.UNCHANGED;
+import static java.util.Collections.frequency;
+
 import com.lab.fleet.domain.model.Device;
-import com.lab.fleet.domain.model.DeviceId;
 import com.lab.fleet.domain.model.DeviceStatus;
 import com.lab.fleet.domain.port.DeviceGatewayPort;
 import com.lab.fleet.domain.port.DeviceRepositoryPort;
 import com.lab.fleet.domain.port.DeviceStatusUnavailable;
 import com.lab.fleet.domain.port.GatewayUnavailable;
+import java.util.ArrayList;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -44,37 +49,26 @@ public class SynchronizeDeviceStatusesUseCase {
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public StatusSynchronizationReport handle(int batchSize) {
-        int checked = 0;
-        int changed = 0;
-        int failed = 0;
-        @Nullable DeviceId after = null;
-        List<Device> batch;
+        List<Outcome> outcomes = new ArrayList<>();
         try {
-            do {
-                batch = deviceRepository.findBatchAfter(after, batchSize);
-                for (Device device : batch) {
-                    checked++;
-                    switch (synchronize(device)) {
-                        case CHANGED -> changed++;
-                        case UNCHANGED -> {}
-                        case FAILED -> failed++;
-                    }
-                }
-                after = batch.isEmpty() ? after : batch.getLast().id();
-            } while (batch.size() == batchSize);
+            forEachDevice(batchSize, device -> outcomes.add(synchronize(device)));
         } catch (GatewayUnavailable gatewayDown) {
-            log.atWarn()
-                    .setCause(gatewayDown)
-                    .addKeyValue("checked", checked)
-                    .log("status synchronization interrupted: the gateway is unavailable, the next run will retry");
-            return new StatusSynchronizationReport(checked, changed, failed, true);
+            StatusSynchronizationReport report = reportOf(outcomes, true);
+            logInterrupted(report, gatewayDown);
+            return report;
         }
-        log.atInfo()
-                .addKeyValue("checked", checked)
-                .addKeyValue("changed", changed)
-                .addKeyValue("failed", failed)
-                .log("status synchronization finished");
-        return new StatusSynchronizationReport(checked, changed, failed, false);
+        StatusSynchronizationReport report = reportOf(outcomes, false);
+        logFinished(report);
+        return report;
+    }
+
+    /** Reads the fleet batch by batch, each one after the last device of the previous one (keyset pagination). */
+    private void forEachDevice(int batchSize, Consumer<Device> action) {
+        List<Device> batch = deviceRepository.findBatchAfter(null, batchSize);
+        while (!batch.isEmpty()) {
+            batch.forEach(action);
+            batch = deviceRepository.findBatchAfter(batch.getLast().id(), batchSize);
+        }
     }
 
     /** Only a device reported in another status than the one read is opened again, in a transaction of its own. */
@@ -83,34 +77,63 @@ public class SynchronizeDeviceStatusesUseCase {
         try {
             reportedStatus = gateway.statusOf(device.serialNumber());
         } catch (DeviceStatusUnavailable noAnswer) {
-            log.atWarn()
-                    .setCause(noAnswer)
-                    .addKeyValue("device.id", device.id().value())
-                    .addKeyValue("serialNumber", device.serialNumber().value())
-                    .addKeyValue("status", device.status())
-                    .log("device status not synchronized: no answer from the gateway, status kept");
-            return Outcome.FAILED;
+            logNoAnswer(device, noAnswer);
+            return FAILED;
         }
         if (reportedStatus == device.status()) {
-            return Outcome.UNCHANGED;
+            return UNCHANGED;
         }
         try {
             boolean statusChanged =
                     updateDeviceStatus.handle(new UpdateDeviceStatusCommand(device.id(), reportedStatus));
-            return statusChanged ? Outcome.CHANGED : Outcome.UNCHANGED;
+            return statusChanged ? CHANGED : UNCHANGED;
         } catch (OptimisticLockingFailureException changedMeanwhile) {
-            log.atWarn()
-                    .addKeyValue("device.id", device.id().value())
-                    .addKeyValue("serialNumber", device.serialNumber().value())
-                    .log(
-                            "device status not synchronized: the device changed at the same time, the next run will retry");
-            return Outcome.FAILED;
+            logChangedMeanwhile(device);
+            return FAILED;
         }
     }
 
-    private enum Outcome {
+    private static StatusSynchronizationReport reportOf(List<Outcome> outcomes, boolean interrupted) {
+        return new StatusSynchronizationReport(
+                outcomes.size(), frequency(outcomes, CHANGED), frequency(outcomes, FAILED), interrupted);
+    }
+
+    enum Outcome {
         CHANGED,
         UNCHANGED,
         FAILED
+    }
+
+    // The logs, out of the flow above.
+
+    private static void logNoAnswer(Device device, DeviceStatusUnavailable noAnswer) {
+        log.atWarn()
+                .setCause(noAnswer)
+                .addKeyValue("device.id", device.id().value())
+                .addKeyValue("serialNumber", device.serialNumber().value())
+                .addKeyValue("status", device.status())
+                .log("device status not synchronized: no answer from the gateway, status kept");
+    }
+
+    private static void logChangedMeanwhile(Device device) {
+        log.atWarn()
+                .addKeyValue("device.id", device.id().value())
+                .addKeyValue("serialNumber", device.serialNumber().value())
+                .log("device status not synchronized: the device changed at the same time, the next run will retry");
+    }
+
+    private static void logInterrupted(StatusSynchronizationReport report, GatewayUnavailable gatewayDown) {
+        log.atWarn()
+                .setCause(gatewayDown)
+                .addKeyValue("checked", report.checked())
+                .log("status synchronization interrupted: the gateway is unavailable, the next run will retry");
+    }
+
+    private static void logFinished(StatusSynchronizationReport report) {
+        log.atInfo()
+                .addKeyValue("checked", report.checked())
+                .addKeyValue("changed", report.changed())
+                .addKeyValue("failed", report.failed())
+                .log("status synchronization finished");
     }
 }

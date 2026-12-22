@@ -42,7 +42,8 @@ and adapters may be generated.
   `spring-modulith-events-*`: the outbox is hand-written (ADR-0003).
 
 ## Commands
-No CI: everything runs locally (later through the `Makefile`). Docker must be running for integration tests.
+No CI: everything runs locally; `make` lists the same commands as shortcuts (`Makefile`). Docker must be running for
+integration tests.
 1. One test while iterating: `./mvnw test -Dtest=ArchitectureTest`
 2. Format: `./mvnw spotless:apply` (the build fails on unformatted code)
 3. Full build, to declare done: `./mvnw verify` (compilation, formatting, unit tests, ArchUnit, Testcontainers, JaCoCo
@@ -89,6 +90,7 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
 - `$T/IntegrationTest.java`: the annotation of every integration test (one shared context, scheduled relay and status
   synchronization off).
 - `src/main/resources/db/migration`: Flyway migrations (`V<n>__<description>.sql`).
+- `Makefile`: shortcuts for the commands above (`make` lists them).
 - `Dockerfile`, `compose.yaml`, `haproxy/haproxy.cfg`: the image and the lab's environment; `haproxy/console.html`: a page
   to call the API from a browser (http://localhost:8080/console), served by HAProxy, not by the application.
 - `monitoring/`: Prometheus's scrape configuration, Grafana's provisioning (data source, dashboard, alerts), and

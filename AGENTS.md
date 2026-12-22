@@ -93,7 +93,8 @@ context ([ADR-0001](docs/adr/0001-modular-monolith.md)). It is inspired by
   to call the API from a browser (http://localhost:8080/console), served by HAProxy, not by the application.
 - `monitoring/`: Prometheus's scrape configuration, Grafana's provisioning (data source, dashboard, alerts), and
   `monitoring/elk`: Filebeat, the ILM policy, and the scripts and objects that prepare Elasticsearch and Kibana.
-- `scripts/`: data for the operations exercises (`seed-installations.sql`: 2 million installations).
+- `scripts/`: data for the operations exercises (`seed-installations.sql`: 2 million installations), and
+  `scripts/load/traffic.js`: traffic for a given time through HAProxy (k6: `docker compose run --rm load`).
 - `gateway-simulator/`: WireMock mappings of the simulated thermostat gateway, used by the tests and the Compose file.
 
 ## How the conventions are enforced here

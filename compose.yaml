@@ -245,6 +245,19 @@ services:
       elasticsearch:
         condition: service_healthy
 
+  # Traffic for load tests and exercises (scripts/load/traffic.js), only on demand: the "load" profile keeps it out of
+  # up. Through HAProxy, like real users; its summary gives the p95 and the share of each answer.
+  #   docker compose run --rm load                                  2 minutes, 10 actions per second
+  #   docker compose run --rm -e DURATION=10m -e RATE=50 load
+  load:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    volumes:
+      - ./scripts/load:/scripts:ro
+    command: ["run", "/scripts/traffic.js"]
+    depends_on:
+      - haproxy
+
 volumes:
   mariadb-data:
   rabbitmq-data:
